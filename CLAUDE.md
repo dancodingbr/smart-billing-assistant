@@ -63,13 +63,18 @@ When implementing features, use the relevant templates as a base to create the c
 - **Code Coverage:** New code should aim for high test coverage. If a logic branch is untested, it is not "Done."
 - **Regression Tests:** Re-run functional and non-functional tests to ensure that previously developed and tested software still performs correctly after a change (like a bug fix or a new feature).
 
-## Git & Delivery Workflow (XP Style)
+### Task Completion Protocol
+1. After all tests pass, the user expects the changes to be committed after each task done (@docs/TASKS.md).
+2. Use `git commit -m "[type]: [description]"` based on Conventional Commits.
+3. If the task is fully verified, ask the user: "Should I push these changes to trigger the GitHub Release?"
+
+### Git & Delivery Workflow (XP Style)
 - **Commit Pattern:** Use Conventional Commits (e.g., `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).
 - **Atomic Commits:** Commit after every "Green" phase of a TDD cycle. Do not bundle multiple features into one commit.
 - **Pre-Push Check:** Before suggesting a push, verify that tests pass locally.
 - **Breaking Changes:** If a change breaks an API contract, the commit must include `BREAKING CHANGE:` in the footer.
 
-## GitHub Actions Integration
+### GitHub Actions Integration
 - **Release Trigger:** Our pipeline creates a GitHub Release when code is merged to `main` based on commit types.
 - **Artifacts:** Ensure the configuration and manifest files (e.g. `pom.xml` and `package.json`) versions are not manually bumped; let the CI handle versioning via Semantic Release.
 - **Documentation:** When a feature is completed, update the `README.md` or docs within the same task so the release is fully documented.
