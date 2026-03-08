@@ -96,11 +96,11 @@ graph TB
 | | LangChain | 0.2+ |
 | | LangGraph | 0.1+ |
 | | LangSmith | latest |
-| Billing service | Java | 17 |
+| Billing service | Java | 21 |
 | | Spring WebFlux | 3.x |
 | | Project Reactor | included with WebFlux |
 | | Flyway | 9+ |
-| Provisioning service | Java | 17 |
+| Provisioning service | Java | 21 |
 | | Spring Boot MVC | 3.x |
 | | Flyway | 9+ |
 | Database | PostgreSQL | 15 |

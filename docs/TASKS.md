@@ -5,8 +5,8 @@
 ## Task 01: Repository & Service Scaffolding
 ### Reference: [US-01:S1](REQUIREMENTS.md#user-story-01--view-current-invoice), [US-02:S1](REQUIREMENTS.md#user-story-02--understand-bill-breakdown), [US-03:S1](REQUIREMENTS.md#user-story-03--dispute-a-charge), [US-04:S1](REQUIREMENTS.md#user-story-04--request-a-plan-change), [US-05:S1](REQUIREMENTS.md#user-story-05--check-payment-status), [US-06:S1](REQUIREMENTS.md#user-story-06--contextual-follow-up-questions)
 - ST-01: Create root directory structure: `billing-service/`, `provisioning-service/`, `agent-service/`, `docs/`
-- ST-02: Initialise `billing-service` as a Spring Boot (WebFlux) Maven/Gradle project (Java 17)
-- ST-03: Initialise `provisioning-service` as a Spring Boot (MVC) Maven/Gradle project (Java 17)
+- ST-02: Initialise `billing-service` as a Spring Boot (WebFlux) Maven/Gradle project (Java 21)
+- ST-03: Initialise `provisioning-service` as a Spring Boot (MVC) Maven/Gradle project (Java 21)
 - ST-04: Initialise `agent-service` as a Python project with `pyproject.toml` (Python 3.11)
 - ST-05: Add `Dockerfile` to each service
 - ST-06: Create root `.env.example` documenting all required environment variables
