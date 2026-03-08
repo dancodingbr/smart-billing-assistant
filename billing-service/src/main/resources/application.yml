@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: billing-service
+  r2dbc:
+    url: ${R2DBC_URL:r2dbc:postgresql://localhost:5432/billing_db}
+    username: ${DB_USERNAME:billing_user}
+    password: ${DB_PASSWORD:billing_pass}
+  flyway:
+    url: ${FLYWAY_URL:jdbc:postgresql://localhost:5432/billing_db}
+    user: ${DB_USERNAME:billing_user}
+    password: ${DB_PASSWORD:billing_pass}
+    schemas: billing
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+internal:
+  token: ${INTERNAL_TOKEN:dev-internal-token}
