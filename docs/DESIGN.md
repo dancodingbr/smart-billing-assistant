@@ -253,6 +253,36 @@ Configuration is provided exclusively via environment variables. A `.env.example
 
 ---
 
+**CI/CD Pipeline (GitHub Actions):**
+
+```mermaid
+flowchart LR
+    A([Local: Green\nfeat/fix commit]) --> B[git push\nfeature branch]
+    B --> C[ci.yml\ntriggers]
+    C --> D[test-billing-service\ntest-provisioning-service\ntest-agent-service\nin parallel]
+    D --> E[sast\nSonarQube]
+    D --> F[dast\nOWASP ZAP]
+    E --> G([Open PR\nto main])
+    F --> G
+    G --> H[CI green +\ncode review]
+    H --> I[Merge to main]
+    I --> J[release.yml\ntriggers]
+    J --> K[Full test suite\nre-run]
+    K --> L([Semantic Release\nGitHub Release + tag])
+```
+
+| Commit prefix | Version bump | GitHub Release created? |
+|---|---|---|
+| `feat:` | minor (0.X.0) | Yes |
+| `fix:` | patch (0.0.X) | Yes |
+| `BREAKING CHANGE:` footer | major (X.0.0) | Yes |
+| `docs:`, `refactor:`, `chore:` | none | No |
+
+CI workflow files: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.github/workflows/release.yml`](../.github/workflows/release.yml)
+Dependency scanning: [`.github/dependabot.yml`](../.github/dependabot.yml) (weekly, all four ecosystems)
+
+---
+
 ### Trade-Offs
 
 | Decision | Chosen | Alternative | Reason |
@@ -277,3 +307,10 @@ Configuration is provided exclusively via environment variables. A `.env.example
   - **D-E — Memory:** LangGraph in-process session state keyed by session UUID. 30-minute idle timeout. No Redis in v1 (YAGNI). Session loss on process restart is accepted.
   - **D-F — Observability:** LangSmith traces every agent ReAct loop. Micrometer exports metrics to Prometheus, visualised in Grafana. Structured JSON logs in both layers; `customer_id` + `session_id` for correlation; no financial PII in logs.
   - **D-G — Deployment:** Docker Compose for local dev with six services. All configuration via environment variables (`.env` file, git-ignored). Production deployment platform is out of v1 scope.
+
+- **Session:** [CI/CD — Architect Discussion (2026-03-08)](sessions/CI_CD.md)
+
+- **Summary of decisions established:**
+  - **D-H — CI triggers:** CI runs on push to any non-main branch and on PRs to main. Direct push to main is not permitted.
+  - **D-I — Release automation:** Semantic Release handles versioning and GitHub Release creation on merge to main. `pom.xml` and `pyproject.toml` version fields are not manually bumped.
+  - **D-J — SCA cadence:** GitHub Dependabot runs weekly across Maven (×2), pip, and github-actions ecosystems. Dependabot PRs must pass CI before merge.
