@@ -66,7 +66,7 @@ When implementing features, use the relevant templates as a base to create the c
 ### Task Completion Protocol
 1. After all tests pass, the user expects the changes to be committed after each task done (@docs/TASKS.md).
 2. Use `git commit -m "[type]: [description]"` based on Conventional Commits.
-3. If the task is fully verified, ask the user: "Should I push these changes to trigger the GitHub Release?"
+3. If the task is fully verified, ask the user: "Should I push these changes and open a pull request?"
 
 ### Git & Delivery Workflow (XP Style)
 - **Commit Pattern:** Use Conventional Commits (e.g., `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).

@@ -11,3 +11,12 @@ WORKDIR /app
 COPY --from=build /app/build/libs/*.jar app.jar
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]
+
+# ── dev stage: JDK + Gradle for hot-reload via bootRun ──────────────────────
+FROM eclipse-temurin:21-jdk-alpine AS dev
+WORKDIR /app
+COPY gradlew settings.gradle build.gradle ./
+COPY gradle gradle
+RUN ./gradlew dependencies --no-daemon
+EXPOSE 8081
+CMD ["./gradlew", "bootRun", "--no-daemon"]
