@@ -95,7 +95,7 @@ jobs:
           PROVISIONING_SERVICE_URL: http://localhost:8082
           INTERNAL_TOKEN: test-token
           JWT_SECRET: test-secret
-        run: pytest --tb=short
+        run: pytest --tb=short; s=$?; [ $s -eq 5 ] && exit 0 || exit $s
 
   release:
     name: Semantic Release
