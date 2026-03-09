@@ -1,11 +1,11 @@
 version: 2
 updates:
-  - package-ecosystem: maven
+  - package-ecosystem: gradle
     directory: /billing-service
     schedule:
       interval: weekly
 
-  - package-ecosystem: maven
+  - package-ecosystem: gradle
     directory: /provisioning-service
     schedule:
       interval: weekly

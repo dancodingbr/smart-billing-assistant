@@ -33,7 +33,7 @@ jobs:
         with:
           java-version: '21'
           distribution: temurin
-          cache: maven
+          cache: gradle
       - name: Run tests
         working-directory: billing-service
         env:
@@ -43,7 +43,7 @@ jobs:
           SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/billing_test
           SPRING_FLYWAY_USER: billing
           SPRING_FLYWAY_PASSWORD: billing
-        run: mvn verify --batch-mode
+        run: ./gradlew test
 
   test-provisioning-service:
     name: Test provisioning-service
@@ -69,14 +69,14 @@ jobs:
         with:
           java-version: '21'
           distribution: temurin
-          cache: maven
+          cache: gradle
       - name: Run tests
         working-directory: provisioning-service
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/provisioning_test
           SPRING_DATASOURCE_USERNAME: provisioning
           SPRING_DATASOURCE_PASSWORD: provisioning
-        run: mvn verify --batch-mode
+        run: ./gradlew test
 
   test-agent-service:
     name: Test agent-service
@@ -113,11 +113,17 @@ jobs:
         with:
           java-version: '21'
           distribution: temurin
-          cache: maven
-      - name: SonarQube scan
+          cache: gradle
+      - name: SonarQube scan — billing-service
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: mvn sonar:sonar --batch-mode -f billing-service/pom.xml && mvn sonar:sonar --batch-mode -f provisioning-service/pom.xml
+        working-directory: billing-service
+        run: ./gradlew sonar
+      - name: SonarQube scan — provisioning-service
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        working-directory: provisioning-service
+        run: ./gradlew sonar
 
   dast:
     name: DAST (OWASP ZAP)
