@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.5.0'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'org.sonarqube' version '4.4.1.3373'
 }
 
 group = 'com.smartbilling'
@@ -27,6 +28,7 @@ dependencies {
 	implementation 'org.springframework:spring-jdbc'
 	implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.8'
 	runtimeOnly 'org.postgresql:r2dbc-postgresql'
+	runtimeOnly 'org.postgresql:postgresql'
 	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'io.projectreactor:reactor-test'
@@ -35,4 +37,10 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	testLogging {
+		exceptionFormat = 'full'
+		showCauses = true
+		showStackTraces = true
+		events = ['failed']
+	}
 }

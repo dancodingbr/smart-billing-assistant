@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /billing-service
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: gradle
+    directory: /provisioning-service
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pip
+    directory: /agent-service
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
