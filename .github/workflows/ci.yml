@@ -16,6 +16,9 @@ jobs:
   changes:
     name: Detect changed services
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       billing: ${{ steps.filter.outputs.billing }}
       provisioning: ${{ steps.filter.outputs.provisioning }}
