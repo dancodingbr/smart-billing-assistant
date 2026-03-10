@@ -1,0 +1,17 @@
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    jwt_secret: str = "test-secret"
+    jwt_algorithm: str = "HS256"
+    internal_token: str = "test-internal-token"
+    billing_service_url: str = "http://billing-service:8081"
+    provisioning_service_url: str = "http://provisioning-service:8082"
+    openai_api_key: str = "placeholder"
+    langchain_tracing_v2: bool = False
+    langchain_api_key: str = ""
+
+    model_config = {"env_file": ".env", "case_sensitive": False, "extra": "ignore"}
+
+
+settings = Settings()

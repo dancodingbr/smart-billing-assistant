@@ -1,2 +1,85 @@
-# smart-billing-assistant
-Integrate a Python AI Agent into a Java Microservices ecosystem
+# Smart Billing Assistant — AI-Powered Telecom Customer Support Agent
+
+## Project Overview
+
+An AI agent that lets telecom customers query their bills, understand charges, dispute line items, and change plans — all through a natural-language conversation. A Python FastAPI service hosts the LangChain ReAct agent; two Spring Boot microservices (billing and provisioning) own the BSS data.
+
+## Architecture & Tech Stack
+
+```mermaid
+graph LR
+    C([Customer]) -->|POST /chat JWT| AS
+
+    subgraph agent-service [:8000]
+        AS[FastAPI + LangChain ReAct\nLangGraph Session State]
+    end
+
+    AS -->|REST + X-Internal-Token| BS
+    AS -->|REST + X-Internal-Token| PS
+
+    subgraph billing-service [:8081]
+        BS[Spring WebFlux\nR2DBC · PostgreSQL]
+    end
+
+    subgraph provisioning-service [:8082]
+        PS[Spring MVC\nJPA · PostgreSQL]
+    end
+```
+
+| Layer | Technology |
+|---|---|
+| Agent service | Python 3.11, FastAPI 0.110+, LangChain 0.2+, LangGraph 0.1+ |
+| Billing service | Java 21, Spring WebFlux 3.x, R2DBC, Flyway |
+| Provisioning service | Java 21, Spring MVC 3.x, JPA, Flyway |
+| Database | PostgreSQL 15 (schemas: `billing`, `provisioning`) |
+| Observability | LangSmith, Micrometer, Prometheus, Grafana |
+
+## Development Process
+
+- TDD: Red → Green → Refactor for all logic
+- Conventional Commits (`feat:`, `fix:`, `docs:`, …)
+- CI runs on every PR (tests, SAST via SonarQube)
+- DAST (OWASP ZAP) runs on merge to main and weekly
+
+## Building and Running
+
+### Pre-requisites
+
+- Docker 24+ and Docker Compose v2
+- Java 21 (for local Gradle builds)
+- Python 3.11 (for local agent-service development)
+- Copy `.env.example` to `.env` and fill in secrets
+
+#### Instructions
+
+```bash
+# Start all services
+docker compose up
+
+# Run agent-service tests locally
+cd agent-service
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+
+# Run billing-service tests
+cd billing-service
+./gradlew test
+
+# Run provisioning-service tests
+cd provisioning-service
+./gradlew test
+```
+
+## API
+
+| Service | Endpoint | Description |
+|---|---|---|
+| agent-service | `POST /chat/session` | Create a new conversation session (JWT required) |
+| agent-service | `POST /chat` | Send a message, receive agent response (JWT required) |
+| agent-service | `GET /health` | Health check |
+| billing-service | `GET /api/v1/billing/invoices/current` | Latest invoice |
+| billing-service | `GET /api/v1/billing/payments/status` | Payment status |
+| billing-service | `POST /api/v1/billing/disputes` | File a dispute |
+| provisioning-service | `GET /api/v1/provisioning/plans/eligible` | Eligible plans |
+| provisioning-service | `POST /api/v1/provisioning/plans/change` | Change plan |
