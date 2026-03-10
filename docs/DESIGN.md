@@ -314,3 +314,14 @@ Dependency scanning: [`.github/dependabot.yml`](../.github/dependabot.yml) (week
   - **D-H — CI triggers:** CI runs on push to any non-main branch and on PRs to main. Direct push to main is not permitted.
   - **D-I — Release automation:** Semantic Release handles versioning and GitHub Release creation on merge to main. `pom.xml` and `pyproject.toml` version fields are not manually bumped.
   - **D-J — SCA cadence:** GitHub Dependabot runs weekly across Maven (×2), pip, and github-actions ecosystems. Dependabot PRs must pass CI before merge.
+
+- **Session:** CI Optimization & Workflow Automation (2026-03-09)
+
+- **Summary of decisions established:**
+  - **D-K — CI minutes strategy:** Path-based filtering via `dorny/paths-filter` added to `ci.yml`. Each test job runs only when its service directory (`billing-service/`, `provisioning-service/`, `agent-service/`) or shared config files (`.github/workflows/ci.yml`, `docker-compose.yml`) change. A `changes` job runs first and sets outputs; test jobs use `needs: [changes]` and `if:` conditions.
+  - **D-L — SAST/DAST scope:** SAST (SonarQube) and DAST (OWASP ZAP) are restricted to `pull_request` events only. Running Docker Compose for DAST on every WIP push consumed the majority of CI minutes for zero benefit; findings are still caught before merge.
+  - **D-M — Concurrency cancellation:** A workflow-level `concurrency` group (`${{ github.workflow }}-${{ github.ref }}`, `cancel-in-progress: true`) cancels superseded runs on the same branch when a new push arrives.
+  - **D-N — Gate job:** A `gate` job (`if: always()`) aggregates all three test job results and acts as the single required status check for branch protection. This prevents skipped jobs from blocking PRs when only one service's files changed.
+  - **D-O — Claude CI feedback loop:** CLAUDE.md Task Completion Protocol updated to an 8-step automated loop: implement → local tests → commit → open PR → watch CI (`gh pr checks --watch`) → on failure, fetch logs (`gh run view --log-failed`), fix, re-push (max 3 attempts) → report green to user. User retains manual merge authority.
+  - **D-P — CLAUDE.md trimming:** Removed "Planned Architecture" and "Documentation Templates" sections (duplicated `docs/DESIGN.md`); removed inline definitions of KISS/YAGNI/SOLID and TDD/Pair Programming theory (pre-trained knowledge). Retained only project-specific enforcement rules and tool references.
+  - **D-Q — README update rule:** CLAUDE.md now requires `README.md` to be updated (following `docs/templates/README_TEMPLATE.md`) in the same commit as any task that changes user-visible behavior, ensuring the release artifact is always self-documenting.
