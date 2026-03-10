@@ -1,0 +1,47 @@
+name: DAST
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 1'   # Weekly, Monday 02:00 UTC
+  push:
+    branches: [main]
+    paths:
+      - 'agent-service/**'
+      - 'billing-service/**'
+      - 'provisioning-service/**'
+
+jobs:
+  dast:
+    name: DAST (OWASP ZAP)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start services
+        env:
+          POSTGRES_USER: smartbilling
+          POSTGRES_PASSWORD: smartbilling_pass
+          POSTGRES_DB: smartbilling_db
+          BILLING_R2DBC_URL: r2dbc:postgresql://postgres:5432/smartbilling_db
+          BILLING_FLYWAY_URL: jdbc:postgresql://postgres:5432/smartbilling_db
+          BILLING_DB_USERNAME: smartbilling
+          BILLING_DB_PASSWORD: smartbilling_pass
+          PROVISIONING_JDBC_URL: jdbc:postgresql://postgres:5432/smartbilling_db
+          PROVISIONING_DB_USERNAME: smartbilling
+          PROVISIONING_DB_PASSWORD: smartbilling_pass
+          BILLING_SERVICE_URL: http://billing-service:8081
+          PROVISIONING_SERVICE_URL: http://provisioning-service:8082
+          INTERNAL_TOKEN: ci-token
+          JWT_SECRET: ci-secret
+          LANGCHAIN_API_KEY: ${{ secrets.LANGCHAIN_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: docker compose up --wait --timeout 120
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: http://localhost:8000
+          fail_action: false
+      - name: Tear down services
+        if: always()
+        run: docker compose down --volumes
