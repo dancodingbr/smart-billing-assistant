@@ -50,26 +50,88 @@ graph LR
 - Python 3.11 (for local agent-service development)
 - Copy `.env.example` to `.env` and fill in secrets
 
+#### Environment Variables
+
+Copy `.env.example` to `.env`. Most values are pre-configured for Docker Compose — only these require action:
+
+| Variable | How to obtain |
+|---|---|
+| `INTERNAL_TOKEN` | Any random secret — e.g. `openssl rand -hex 32`. Shared between agent-service and Java services. |
+| `JWT_SECRET` | Any random secret — e.g. `openssl rand -hex 32`. Used to sign and verify customer JWTs. |
+| `GOOGLE_API_KEY` | [aistudio.google.com](https://aistudio.google.com) → Get API key. Free tier, no credit card required. |
+| `LANGCHAIN_API_KEY` | [smith.langchain.com](https://smith.langchain.com) → Settings → API Keys. Optional — set `LANGCHAIN_TRACING_V2=false` to disable tracing. |
+
 #### Instructions
 
 ```bash
-# Start all services
+# 1. Clone the repository
+git clone <repo-url>
+cd smart-billing-assistant
+
+# 2. Set up environment
+cp .env.example .env
+# Edit .env and fill in INTERNAL_TOKEN, JWT_SECRET, GOOGLE_API_KEY (and optionally LANGCHAIN_API_KEY)
+
+# 3. Start all services
 docker compose up
 
-# Run agent-service tests locally
+# 4. Run tests locally (optional)
+
+# agent-service
 cd agent-service
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 
-# Run billing-service tests
+# billing-service
 cd billing-service
 ./gradlew test
 
-# Run provisioning-service tests
+# provisioning-service
 cd provisioning-service
 ./gradlew test
 ```
+
+#### Calling the API
+
+The agent-service at `http://localhost:8000` is the sole customer entry point. All requests require a JWT signed with your `JWT_SECRET` containing a `customer_id` claim. You can generate one at [jwt.io](https://jwt.io) or with any JWT library.
+
+**Step 1 — Create a session:**
+
+```bash
+curl -X POST http://localhost:8000/chat/session \
+  -H "Authorization: Bearer <your-jwt>"
+# Returns: { "session_id": "uuid..." }
+```
+
+**Step 2 — Chat naturally:**
+
+```bash
+curl -X POST http://localhost:8000/chat \
+  -H "Authorization: Bearer <your-jwt>" \
+  -H "Content-Type: application/json" \
+  -d '{"session_id": "<session_id>", "message": "What is my current bill?"}'
+```
+
+**Example messages you can send:**
+
+| Intent | Example message |
+|---|---|
+| View current invoice | `"What is my current bill?"` |
+| Understand charges | `"Why is my bill so high this month?"` |
+| Dispute a charge | `"I want to dispute this data overage charge"` |
+| Change plan | `"Show me cheaper plans"` |
+| Check payment status | `"Did you receive my payment?"` |
+| Follow-up | `"Why was it higher than last month?"` |
+
+#### Observability
+
+| Tool | URL |
+|---|---|
+| Swagger UI — billing-service | http://localhost:8081/swagger-ui.html |
+| Swagger UI — provisioning-service | http://localhost:8082/swagger-ui.html |
+| Grafana dashboards | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
 
 ## API
 

@@ -1,4 +1,4 @@
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.prebuilt import create_react_agent
 
@@ -17,8 +17,8 @@ def get_agent(tools: list | None = None, llm=None):
     if tools is None:
         tools = []
     if llm is None:
-        llm = ChatOpenAI(
-            model="gpt-4o-mini",
-            api_key=settings.openai_api_key,
+        llm = ChatGoogleGenerativeAI(
+            model="gemini-2.0-flash",
+            google_api_key=settings.google_api_key,
         )
     return create_react_agent(llm, tools, checkpointer=_checkpointer)
