@@ -46,4 +46,31 @@ def make_billing_tools(customer_id: str) -> list:
             else:
                 return {"status": "error", "http_status": response.status_code}
 
-    return [get_current_invoice]
+    @tool
+    async def get_invoice_comparison() -> dict:
+        """Compare the current billing cycle to the prior cycle to explain bill changes.
+
+        Returns per-category amount deltas, a flag for overages (usage exceeded the
+        plan allowance), and a flag for one-time charges (e.g. activation fees).
+
+        Use this tool when the customer asks why their bill is higher than expected,
+        what changed compared to last month, or wants to understand specific charges.
+        """
+        async with internal_http_client() as client:
+            response = await client.get(
+                f"{settings.billing_service_url}/api/v1/billing/invoices/comparison",
+                params={"customerId": customer_id},
+            )
+            data = response.json()
+            if response.status_code == 200:
+                return {"status": "found", "comparison": data}
+            elif response.status_code == 404:
+                return {
+                    "status": "no_invoice",
+                    "message": data.get("message"),
+                    "expected_invoice_date": data.get("expectedInvoiceDate"),
+                }
+            else:
+                return {"status": "error", "http_status": response.status_code}
+
+    return [get_current_invoice, get_invoice_comparison]
