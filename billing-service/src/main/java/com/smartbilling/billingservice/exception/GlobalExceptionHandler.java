@@ -25,4 +25,21 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Void> handleCustomerNotFound(CustomerNotFoundException ex) {
         return ResponseEntity.notFound().build();
     }
+
+    @ExceptionHandler(DisputeNotFoundException.class)
+    public ResponseEntity<Void> handleDisputeNotFound(DisputeNotFoundException ex) {
+        return ResponseEntity.notFound().build();
+    }
+
+    @ExceptionHandler(DuplicateDisputeException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateDispute(DuplicateDisputeException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.duplicateDispute(ex.getMessage()));
+    }
+
+    @ExceptionHandler(DisputeWindowExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleDisputeWindowExpired(DisputeWindowExpiredException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ErrorResponse.disputeWindowExpired(ex.getMessage()));
+    }
 }
