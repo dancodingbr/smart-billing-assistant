@@ -78,7 +78,8 @@ cd provisioning-service
 | agent-service | `POST /chat/session` | Create a new conversation session (JWT required) |
 | agent-service | `POST /chat` | Send a message, receive agent response (JWT required) |
 | agent-service | `GET /health` | Health check |
-| billing-service | `GET /api/v1/billing/invoices/current` | Latest invoice |
+| billing-service | `GET /api/v1/billing/invoices/current` | Latest invoice with line items |
+| billing-service | `GET /api/v1/billing/invoices/comparison` | Current vs. prior cycle comparison with overage and one-time charge flags |
 | billing-service | `GET /api/v1/billing/payments/status` | Payment status |
 | billing-service | `POST /api/v1/billing/disputes` | File a dispute |
 | provisioning-service | `GET /api/v1/provisioning/plans/eligible` | Eligible plans |

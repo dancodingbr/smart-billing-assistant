@@ -119,6 +119,41 @@ class InvoiceControllerIntegrationTest {
                 .fetch().rowsUpdated().block();
     }
 
+    private UUID insertInvoiceForPeriod(UUID customerId, LocalDate start, LocalDate end,
+                                        BigDecimal totalAmount, String status) {
+        UUID id = UUID.randomUUID();
+        databaseClient.sql("INSERT INTO billing.invoices " +
+                           "(id, customer_id, billing_period_start, billing_period_end, due_date, total_amount, status) " +
+                           "VALUES (:id, :cid, :start, :end, :due, :total, :status)")
+                .bind("id", id)
+                .bind("cid", customerId)
+                .bind("start", start)
+                .bind("end", end)
+                .bind("due", end.plusDays(15))
+                .bind("total", totalAmount)
+                .bind("status", status)
+                .fetch().rowsUpdated().block();
+        return id;
+    }
+
+    private void insertLineItemWithUsage(UUID invoiceId, String category, BigDecimal amount,
+                                         BigDecimal usageQuantity, String usageUnit,
+                                         BigDecimal allowanceQuantity) {
+        var spec = databaseClient.sql(
+                        "INSERT INTO billing.invoice_line_items " +
+                        "(id, invoice_id, category, description, amount, usage_quantity, usage_unit, allowance_quantity) " +
+                        "VALUES (:id, :iid, :cat::billing.line_item_category, :desc, :amt, :uq, :uu, :aq)")
+                .bind("id", UUID.randomUUID())
+                .bind("iid", invoiceId)
+                .bind("cat", category)
+                .bind("desc", category + " charge")
+                .bind("amt", amount);
+        spec = usageQuantity != null ? spec.bind("uq", usageQuantity) : spec.bindNull("uq", BigDecimal.class);
+        spec = usageUnit != null ? spec.bind("uu", usageUnit) : spec.bindNull("uu", String.class);
+        spec = allowanceQuantity != null ? spec.bind("aq", allowanceQuantity) : spec.bindNull("aq", BigDecimal.class);
+        spec.fetch().rowsUpdated().block();
+    }
+
     // ── S1: Invoice found ────────────────────────────────────────────────────
 
     @Test
@@ -183,5 +218,93 @@ class InvoiceControllerIntegrationTest {
                 .uri("/api/v1/billing/invoices/current?customerId=" + customerId)
                 .exchange()
                 .expectStatus().isForbidden();
+    }
+
+    // ── getInvoiceComparison S1: Overage detected ────────────────────────────
+
+    @Test
+    void getInvoiceComparison_S1_overageDetected_returnsHasOverageTrue() {
+        UUID customerId = insertCustomer("ACTIVE");
+        LocalDate currStart = LocalDate.now().withDayOfMonth(1);
+        LocalDate currEnd   = LocalDate.now().with(TemporalAdjusters.lastDayOfMonth());
+        LocalDate prevStart = currStart.minusMonths(1);
+        LocalDate prevEnd   = currEnd.minusMonths(1).with(TemporalAdjusters.lastDayOfMonth());
+
+        UUID currInvId = insertInvoiceForPeriod(customerId, currStart, currEnd, BigDecimal.valueOf(60.00), "OPEN");
+        UUID prevInvId = insertInvoiceForPeriod(customerId, prevStart, prevEnd, BigDecimal.valueOf(45.00), "PAID");
+
+        // Current: DATA overage (12 GB used, 10 GB allowance)
+        insertLineItemWithUsage(currInvId, "DATA", BigDecimal.valueOf(20.00),
+                BigDecimal.valueOf(12.0), "GB", BigDecimal.valueOf(10.0));
+        // Previous: DATA within allowance
+        insertLineItemWithUsage(prevInvId, "DATA", BigDecimal.valueOf(5.00),
+                BigDecimal.valueOf(8.0), "GB", BigDecimal.valueOf(10.0));
+
+        webTestClient.get()
+                .uri("/api/v1/billing/invoices/comparison?customerId=" + customerId)
+                .header("X-Internal-Token", INTERNAL_TOKEN)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.hasOverage").isEqualTo(true)
+                .jsonPath("$.hasOneTimeCharge").isEqualTo(false)
+                .jsonPath("$.categoryDeltas.length()").isEqualTo(1)
+                .jsonPath("$.categoryDeltas[0].category").isEqualTo("DATA")
+                .jsonPath("$.categoryDeltas[0].delta").isEqualTo(15.00);
+    }
+
+    // ── getInvoiceComparison S2: One-time charge detected ────────────────────
+
+    @Test
+    void getInvoiceComparison_S2_oneTimeCharge_returnsHasOneTimeChargeTrue() {
+        UUID customerId = insertCustomer("ACTIVE");
+        LocalDate currStart = LocalDate.now().withDayOfMonth(1);
+        LocalDate currEnd   = LocalDate.now().with(TemporalAdjusters.lastDayOfMonth());
+        LocalDate prevStart = currStart.minusMonths(1);
+        LocalDate prevEnd   = currEnd.minusMonths(1).with(TemporalAdjusters.lastDayOfMonth());
+
+        UUID currInvId = insertInvoiceForPeriod(customerId, currStart, currEnd, BigDecimal.valueOf(70.00), "OPEN");
+        UUID prevInvId = insertInvoiceForPeriod(customerId, prevStart, prevEnd, BigDecimal.valueOf(40.00), "PAID");
+
+        insertLineItem(currInvId, "PLAN_FEE", BigDecimal.valueOf(40.00));
+        insertLineItem(currInvId, "ONE_TIME", BigDecimal.valueOf(30.00));
+        insertLineItem(prevInvId, "PLAN_FEE", BigDecimal.valueOf(40.00));
+
+        webTestClient.get()
+                .uri("/api/v1/billing/invoices/comparison?customerId=" + customerId)
+                .header("X-Internal-Token", INTERNAL_TOKEN)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.hasOverage").isEqualTo(false)
+                .jsonPath("$.hasOneTimeCharge").isEqualTo(true)
+                .jsonPath("$.categoryDeltas.length()").isEqualTo(2);
+    }
+
+    // ── getInvoiceComparison S3: No anomaly ──────────────────────────────────
+
+    @Test
+    void getInvoiceComparison_S3_noAnomaly_returnsBothFlagsFalse() {
+        UUID customerId = insertCustomer("ACTIVE");
+        LocalDate currStart = LocalDate.now().withDayOfMonth(1);
+        LocalDate currEnd   = LocalDate.now().with(TemporalAdjusters.lastDayOfMonth());
+        LocalDate prevStart = currStart.minusMonths(1);
+        LocalDate prevEnd   = currEnd.minusMonths(1).with(TemporalAdjusters.lastDayOfMonth());
+
+        UUID currInvId = insertInvoiceForPeriod(customerId, currStart, currEnd, BigDecimal.valueOf(40.00), "OPEN");
+        UUID prevInvId = insertInvoiceForPeriod(customerId, prevStart, prevEnd, BigDecimal.valueOf(40.00), "PAID");
+
+        insertLineItem(currInvId, "PLAN_FEE", BigDecimal.valueOf(40.00));
+        insertLineItem(prevInvId, "PLAN_FEE", BigDecimal.valueOf(40.00));
+
+        webTestClient.get()
+                .uri("/api/v1/billing/invoices/comparison?customerId=" + customerId)
+                .header("X-Internal-Token", INTERNAL_TOKEN)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.hasOverage").isEqualTo(false)
+                .jsonPath("$.hasOneTimeCharge").isEqualTo(false)
+                .jsonPath("$.categoryDeltas[0].delta").isEqualTo(0.00);
     }
 }
