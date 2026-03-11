@@ -19,4 +19,12 @@ public record ErrorResponse(
     public static ErrorResponse noCurrentInvoice(String message, LocalDate expectedInvoiceDate) {
         return new ErrorResponse("NO_CURRENT_INVOICE", message, null, expectedInvoiceDate);
     }
+
+    public static ErrorResponse duplicateDispute(String message) {
+        return new ErrorResponse("DUPLICATE_DISPUTE", message, null, null);
+    }
+
+    public static ErrorResponse disputeWindowExpired(String message) {
+        return new ErrorResponse("DISPUTE_WINDOW_EXPIRED", message, null, null);
+    }
 }

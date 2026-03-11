@@ -73,4 +73,73 @@ def make_billing_tools(customer_id: str) -> list:
             else:
                 return {"status": "error", "http_status": response.status_code}
 
-    return [get_current_invoice, get_invoice_comparison]
+    @tool
+    async def file_dispute(invoice_id: str, line_item_id: str, reason: str) -> dict:
+        """File a dispute for a specific charge on an invoice line item.
+
+        Use this tool when the customer reports a charge they believe is incorrect
+        and wants to formally dispute it. The dispute is registered as a ticket that
+        the billing team will review within 5 business days.
+
+        Args:
+            invoice_id: The ID of the invoice containing the disputed charge.
+            line_item_id: The ID of the specific line item to dispute.
+            reason: The customer's explanation of why the charge is incorrect.
+
+        If the charge is older than 90 days the dispute will be rejected.
+        If an open dispute already exists for this charge it will be blocked.
+        """
+        async with internal_http_client() as client:
+            response = await client.post(
+                f"{settings.billing_service_url}/api/v1/billing/disputes",
+                json={
+                    "customerId": customer_id,
+                    "invoiceId": invoice_id,
+                    "lineItemId": line_item_id,
+                    "reason": reason,
+                },
+            )
+            data = response.json()
+            if response.status_code == 201:
+                return {
+                    "status": "filed",
+                    "dispute_id": data.get("disputeId"),
+                    "sla_days": 5,
+                    "message": (
+                        f"Your dispute has been filed. Reference: {data.get('disputeId')}. "
+                        "Our billing team will review it within 5 business days."
+                    ),
+                }
+            elif response.status_code == 409:
+                return {"status": "duplicate", "message": data.get("message")}
+            elif response.status_code == 422:
+                return {"status": "window_expired", "message": data.get("message")}
+            else:
+                return {"status": "error", "http_status": response.status_code}
+
+    @tool
+    async def get_dispute_status(dispute_id: str) -> dict:
+        """Check the current status of a previously filed dispute.
+
+        Use this tool when the customer asks about the status of a dispute they
+        previously filed.
+
+        Args:
+            dispute_id: The dispute reference ID returned when the dispute was filed.
+
+        Returns the current status: OPEN (under review), RESOLVED (refunded/accepted),
+        or REJECTED (denied).
+        """
+        async with internal_http_client() as client:
+            response = await client.get(
+                f"{settings.billing_service_url}/api/v1/billing/disputes/{dispute_id}",
+            )
+            data = response.json()
+            if response.status_code == 200:
+                return {"status": "found", "dispute": data}
+            elif response.status_code == 404:
+                return {"status": "not_found", "message": f"Dispute {dispute_id} not found."}
+            else:
+                return {"status": "error", "http_status": response.status_code}
+
+    return [get_current_invoice, get_invoice_comparison, file_dispute, get_dispute_status]
