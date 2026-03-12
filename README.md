@@ -58,7 +58,7 @@ Copy `.env.example` to `.env`. Most values are pre-configured for Docker Compose
 |---|---|
 | `INTERNAL_TOKEN` | Any random secret — e.g. `openssl rand -hex 32`. Shared between agent-service and Java services. |
 | `JWT_SECRET` | Any random secret — e.g. `openssl rand -hex 32`. Used to sign and verify customer JWTs. |
-| `GOOGLE_API_KEY` | [aistudio.google.com](https://aistudio.google.com) → Get API key. Free tier, no credit card required. |
+| `GOOGLE_API_KEY` | [aistudio.google.com](https://aistudio.google.com) → Get API key. Free tier (uses `gemini-2.5-flash`), no credit card required. |
 | `LANGCHAIN_API_KEY` | [smith.langchain.com](https://smith.langchain.com) → Settings → API Keys. Optional — set `LANGCHAIN_TRACING_V2=false` to disable tracing. |
 
 #### Instructions
@@ -70,12 +70,21 @@ cd smart-billing-assistant
 
 # 2. Set up environment
 cp .env.example .env
-# Edit .env and fill in INTERNAL_TOKEN, JWT_SECRET, GOOGLE_API_KEY (and optionally LANGCHAIN_API_KEY)
 
-# 3. Start all services
+# 3. Generate INTERNAL_TOKEN and JWT_SECRET and write them into .env automatically
+./scripts/setup-secrets.sh
+# Secrets written to .env:
+#   INTERNAL_TOKEN=a1b2c3...
+#   JWT_SECRET=d4e5f6...
+
+# 4. Fill in the remaining secrets manually in .env:
+#    GOOGLE_API_KEY  → https://aistudio.google.com (free, no credit card)
+#    LANGCHAIN_API_KEY → https://smith.langchain.com (optional, set LANGCHAIN_TRACING_V2=false to skip)
+
+# 5. Start all services
 docker compose up
 
-# 4. Run tests locally (optional)
+# 6. Run tests locally (optional)
 
 # agent-service
 cd agent-service
@@ -94,9 +103,24 @@ cd provisioning-service
 
 #### Calling the API
 
-The agent-service at `http://localhost:8000` is the sole customer entry point. All requests require a JWT signed with your `JWT_SECRET` containing a `customer_id` claim. You can generate one at [jwt.io](https://jwt.io) or with any JWT library.
+The agent-service at `http://localhost:8000` is the sole customer entry point.
 
-**Step 1 — Create a session:**
+**Step 1 — Generate a JWT**
+
+All requests require a signed JWT. Run the helper script — it reads `JWT_SECRET` from your `.env` automatically:
+
+```bash
+./scripts/generate-token.sh
+# eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+Copy the printed token and use it as the `Bearer` value in all subsequent requests. Optionally pass a custom `customer_id`:
+
+```bash
+./scripts/generate-token.sh cust-999
+```
+
+**Step 2 — Create a session:**
 
 ```bash
 curl -X POST http://localhost:8000/chat/session \
@@ -104,7 +128,7 @@ curl -X POST http://localhost:8000/chat/session \
 # Returns: { "session_id": "uuid..." }
 ```
 
-**Step 2 — Chat naturally:**
+**Step 3 — Chat naturally:**
 
 ```bash
 curl -X POST http://localhost:8000/chat \
