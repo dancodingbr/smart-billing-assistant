@@ -18,7 +18,7 @@ def get_agent(tools: list | None = None, llm=None):
         tools = []
     if llm is None:
         llm = ChatGoogleGenerativeAI(
-            model="gemini-2.0-flash",
+            model="gemini-2.5-flash",
             google_api_key=settings.google_api_key,
         )
     return create_react_agent(llm, tools, checkpointer=_checkpointer)
