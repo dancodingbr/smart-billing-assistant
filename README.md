@@ -166,7 +166,8 @@ curl -X POST http://localhost:8000/chat \
 | agent-service | `GET /health` | Health check |
 | billing-service | `GET /api/v1/billing/invoices/current` | Latest invoice with line items |
 | billing-service | `GET /api/v1/billing/invoices/comparison` | Current vs. prior cycle comparison with overage and one-time charge flags |
-| billing-service | `GET /api/v1/billing/payments/status` | Payment status |
+| billing-service | `GET /api/v1/billing/payments/status` | Payment status (PAID / PENDING / OUTSTANDING); includes `lastUpdatedAt` timestamp and `overdue` flag when past due |
+| billing-service | `GET /api/v1/billing/disputes/{disputeId}` | Dispute status by ID |
 | billing-service | `POST /api/v1/billing/disputes` | File a dispute |
 | provisioning-service | `GET /api/v1/provisioning/plans/eligible` | Eligible plans |
 | provisioning-service | `POST /api/v1/provisioning/plans/change` | Change plan |
