@@ -6,8 +6,12 @@ from app.core.config import settings
 from app.core.http_client import internal_http_client
 
 
-def make_provisioning_tools(customer_id: str) -> list:
-    """Return a list of provisioning tools bound to the authenticated customer."""
+def make_provisioning_tools(customer_id: str, preloaded_plans: dict | None = None) -> list:
+    """Return a list of provisioning tools bound to the authenticated customer.
+
+    If preloaded_plans is provided, get_eligible_plans returns it directly
+    without making an HTTP call (session pre-load optimisation for US-06).
+    """
 
     @tool
     async def get_eligible_plans() -> dict:
@@ -19,6 +23,9 @@ def make_provisioning_tools(customer_id: str) -> list:
         Use this tool when the customer asks about available plans, wants to
         upgrade or downgrade, or asks what options they have.
         """
+        if preloaded_plans is not None:
+            return {"status": "found", "eligible_plans": preloaded_plans}
+
         async with internal_http_client() as client:
             response = await client.get(
                 f"{settings.provisioning_service_url}/api/v1/provisioning/plans/eligible",
