@@ -36,10 +36,12 @@ Apply KISS, YAGNI, AHA (prefer over DRY when readability improves), and SOLID to
 2. Run the full local test suite and confirm all tests pass.
 3. **[`feat:` tasks only] Local Validation:**
    a. Start the full stack: `docker compose up --wait`
-   b. Present a short validation checklist derived from the user story just implemented (which endpoints to call, what inputs to use, what response to expect).
-   c. Wait for the user to interact with the running system and confirm the feature works as expected.
-   d. If the user finds issues: fix code, re-run tests (step 2), repeat validation.
-   e. Once the user confirms: `docker compose down`, proceed to step 4.
+   b. Resolve auth credentials from `.env` (`INTERNAL_TOKEN`, `JWT_SECRET`) and look up the demo customer ID from the database.
+   c. Execute each acceptance scenario derived from the user story as HTTP calls. Assert: expected HTTP status codes, key response fields, and DB state changes. For agent-service chat scenarios, assert keyword presence in LLM responses. On 429 RESOURCE_EXHAUSTED, retry once after 30 s; if still failing, mark the scenario as SKIPPED (rate-limited) and note it in the report.
+   d. Present a structured pass/fail table (scenario | expected | status).
+   e. Keep the stack running and wait for the user to confirm before tearing down. The user is free to explore the running app but is not required to relay any output — the automated results are the ground truth.
+   f. Once the user confirms: `docker compose down`, proceed to step 4.
+   g. If any scenario fails: fix code, re-run tests (step 2), re-run validation (back to b). Maximum 3 fix-and-retry cycles before escalating to the user.
 4. Commit with a Conventional Commits message (`feat:`, `fix:`, etc.).
 5. Push the branch and open a PR: `gh pr create --fill`.
 6. Monitor CI: `gh pr checks --watch` — wait for all checks to complete.
