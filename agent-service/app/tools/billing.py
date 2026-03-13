@@ -142,4 +142,39 @@ def make_billing_tools(customer_id: str) -> list:
             else:
                 return {"status": "error", "http_status": response.status_code}
 
-    return [get_current_invoice, get_invoice_comparison, file_dispute, get_dispute_status]
+    @tool
+    async def get_payment_status() -> dict:
+        """Check the customer's most recent payment status.
+
+        Returns one of three statuses:
+        - PAID: the invoice has been paid in full
+        - PENDING: payment is due but not yet received
+        - OUTSTANDING: payment has not been made
+
+        The response includes the last_updated timestamp (which reflects overnight
+        batch processing lag) and an overdue flag when status is OUTSTANDING and
+        the due date has passed.
+
+        Use this tool when the customer asks whether their payment was received,
+        what their current payment status is, or if they are worried about a
+        late payment or overdue balance.
+        """
+        async with internal_http_client() as client:
+            response = await client.get(
+                f"{settings.billing_service_url}/api/v1/billing/payments/status",
+                params={"customerId": customer_id},
+            )
+            data = response.json()
+            if response.status_code == 200:
+                return {
+                    "status": "found",
+                    "payment": data,
+                    "last_updated": data.get("lastUpdatedAt"),
+                }
+            elif response.status_code == 404:
+                return {"status": "not_found"}
+            else:
+                return {"status": "error", "http_status": response.status_code}
+
+    return [get_current_invoice, get_invoice_comparison, file_dispute,
+            get_dispute_status, get_payment_status]

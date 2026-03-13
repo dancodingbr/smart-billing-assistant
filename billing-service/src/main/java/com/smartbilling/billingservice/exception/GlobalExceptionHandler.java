@@ -42,4 +42,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ErrorResponse.disputeWindowExpired(ex.getMessage()));
     }
+
+    @ExceptionHandler(PaymentNotFoundException.class)
+    public ResponseEntity<Void> handlePaymentNotFound(PaymentNotFoundException ex) {
+        return ResponseEntity.notFound().build();
+    }
 }
