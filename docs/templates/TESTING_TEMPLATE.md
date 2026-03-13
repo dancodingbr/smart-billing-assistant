@@ -9,10 +9,16 @@ Scenario N
 ```
 
 - Regression Tests
+[...]
 
 - Security Testing: DAST (Dynamic Application Security Testing)
+[...]
 
 - Green Build Report
+[...]
+
+- Customer Approval (End User Validation)
+[...]
 
 ## Testing History Notes (Discussion between The Developers, QA and Stackeholders):
 

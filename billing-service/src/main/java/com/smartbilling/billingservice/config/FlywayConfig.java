@@ -2,6 +2,7 @@ package com.smartbilling.billingservice.config;
 
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,8 +11,12 @@ import org.springframework.context.annotation.Configuration;
  *
  * Spring Boot 4 + R2DBC has no DataSource bean, so FlywayAutoConfiguration
  * never fires. This bean runs Flyway explicitly using the JDBC URL.
+ *
+ * Setting {@code spring.flyway.enabled=false} skips this bean (used in tests
+ * that invoke Flyway manually via a Testcontainers JDBC URL).
  */
 @Configuration
+@ConditionalOnProperty(name = "spring.flyway.enabled", havingValue = "true", matchIfMissing = true)
 public class FlywayConfig {
 
     @Bean(initMethod = "migrate")

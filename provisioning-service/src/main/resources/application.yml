@@ -29,3 +29,7 @@ management:
 
 internal:
   token: ${INTERNAL_TOKEN:dev-internal-token}
+
+billing:
+  service:
+    url: ${BILLING_SERVICE_URL:http://billing-service:8081}
