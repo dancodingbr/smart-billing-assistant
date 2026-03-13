@@ -6,6 +6,7 @@ from app.agent.graph import get_agent
 from app.agent.sessions import session_store
 from app.core.security import validate_jwt
 from app.tools.billing import make_billing_tools
+from app.tools.provisioning import make_provisioning_tools
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -49,7 +50,7 @@ async def chat(
             detail="Session does not belong to this customer",
         )
 
-    agent = get_agent(tools=make_billing_tools(customer_id))
+    agent = get_agent(tools=make_billing_tools(customer_id) + make_provisioning_tools(customer_id))
     config = {"configurable": {"thread_id": request.session_id}}
 
     result = await agent.ainvoke(
@@ -58,6 +59,12 @@ async def chat(
     )
 
     messages = result.get("messages", [])
-    response_text = messages[-1].content if messages else "I could not process your request."
+    last_content = messages[-1].content if messages else "I could not process your request."
+    if isinstance(last_content, list):
+        response_text = " ".join(
+            block.get("text", "") for block in last_content if isinstance(block, dict)
+        ) or "I could not process your request."
+    else:
+        response_text = last_content
 
     return ChatResponse(session_id=request.session_id, response=response_text)

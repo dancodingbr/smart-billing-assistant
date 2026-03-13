@@ -262,6 +262,41 @@ Link to: [TASKS.md — Task 06](TASKS.md#task-06)
 
 ---
 
+---
+
+## Future Scope
+
+User stories in this section are **not scheduled for v1**. They are captured here to preserve the product intent for future release planning discussions.
+
+---
+
+### User Story 07 — Customer Chat UI *(Backlog — v2 candidate)*
+
+```
+As a telecom customer
+I want a browser-based chat interface
+So that I can interact with the billing assistant using a familiar messaging UI
+  without needing API tooling or a third-party client
+```
+
+#### Motivation
+
+v1 exposes the assistant exclusively through `POST /chat` (FastAPI). During local validation it became evident that the absence of a UI creates friction for non-technical users and makes end-to-end demos harder to conduct without tooling (curl, Postman, etc.).
+
+A lightweight chat frontend would close this gap and make the assistant accessible to real customers.
+
+#### Scope Notes (to be refined at planning)
+
+- Out of scope for v1: the agent API is the integration surface; a UI is a consumer of it.
+- Candidate implementation: single-page app (React or plain HTML/JS) served as a static build, calling `POST /chat/session` and `POST /chat` directly.
+- Authentication: the UI would obtain a JWT from an identity provider and include it in each `/chat` request — no changes to the agent-service auth model required.
+- Hosting: could be served from a new `web-ui` service in Docker Compose or via a CDN; decision deferred to v2 planning.
+
+#### Tasks:
+Link to: *(not yet assigned — pending v2 planning)*
+
+---
+
 ## Requirements History Notes (Discussion between Stakeholders and The Developers)
 
 - **Session:** [REQUIREMENTS — Billing Manager Stakeholder Discussion (2026-03-07)](sessions/REQUIREMENTS.md)
@@ -274,3 +309,9 @@ Link to: [TASKS.md — Task 06](TASKS.md#task-06)
   - **D-5 — Payment status:** Three states (Paid, Pending, Outstanding). A "last updated" timestamp must always accompany the status. Overdue accounts surface a dunning warning. No real-time payment data in v1.
   - **D-6 — Memory:** Conversational memory is session-scoped only (no cross-session persistence). Customer profile (plan, account status, latest invoice) is pre-loaded at session start after authentication.
   - **D-7 — Escalation:** Human handoff is triggered by: explicit customer request, out-of-scope action, delinquency block, or 3 consecutive unresolved turns. The full session transcript is passed to the agent — no cold handoffs.
+
+- **Session:** Requirements Backlog — Future Scope Discussion (2026-03-12)
+
+- **Summary of decisions established:**
+  - **D-8 — Future scope placement:** Post-v1 user stories will be recorded in a dedicated `## Future Scope` section at the bottom of this file (above the history notes), using the same Gherkin user story format as v1 stories. This keeps the product requirement signal in one document and maintains traceability without polluting the v1 delivery scope.
+  - **D-9 — Customer Chat UI (US-07):** During local v1 validation it was observed that the absence of a browser-based UI creates friction for non-technical users and complicates demos. A lightweight single-page chat frontend is captured as a v2 backlog candidate (US-07). No implementation is scheduled for v1. The agent-service `POST /chat` API contract requires no changes to support it.
