@@ -6,8 +6,12 @@ from app.core.config import settings
 from app.core.http_client import internal_http_client
 
 
-def make_billing_tools(customer_id: str) -> list:
-    """Return a list of billing tools bound to the authenticated customer."""
+def make_billing_tools(customer_id: str, preloaded_invoice: dict | None = None) -> list:
+    """Return a list of billing tools bound to the authenticated customer.
+
+    If preloaded_invoice is provided, get_current_invoice returns it directly
+    without making an HTTP call (session pre-load optimisation for US-06).
+    """
 
     @tool
     async def get_current_invoice() -> dict:
@@ -23,6 +27,9 @@ def make_billing_tools(customer_id: str) -> list:
         If the account is suspended, returns the outstanding balance and
         indicates that human agent assistance is required.
         """
+        if preloaded_invoice is not None:
+            return {"status": "found", "invoice": preloaded_invoice}
+
         async with internal_http_client() as client:
             response = await client.get(
                 f"{settings.billing_service_url}/api/v1/billing/invoices/current",

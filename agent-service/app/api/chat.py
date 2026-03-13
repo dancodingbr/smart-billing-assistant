@@ -1,9 +1,13 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
 from app.agent.graph import get_agent
 from app.agent.sessions import session_store
+from app.core.config import settings
+from app.core.http_client import internal_http_client
 from app.core.security import validate_jwt
 from app.tools.billing import make_billing_tools
 from app.tools.provisioning import make_provisioning_tools
@@ -27,8 +31,31 @@ class ChatResponse(BaseModel):
 
 @router.post("/session", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
 async def create_session(customer_id: str = Depends(validate_jwt)) -> SessionResponse:
-    """Create a new conversation session for the authenticated customer."""
+    """Create a new conversation session and eagerly pre-load invoice and plan context."""
     session_id = session_store.create(customer_id)
+    session = session_store._sessions[session_id]
+
+    # Eager pre-load — failures are non-fatal; tools fall back to on-demand fetching
+    try:
+        async with internal_http_client() as client:
+            invoice_resp, plans_resp = await asyncio.gather(
+                client.get(
+                    f"{settings.billing_service_url}/api/v1/billing/invoices/current",
+                    params={"customerId": customer_id},
+                ),
+                client.get(
+                    f"{settings.provisioning_service_url}/api/v1/provisioning/plans/eligible",
+                    params={"customerId": customer_id},
+                ),
+                return_exceptions=True,
+            )
+        if not isinstance(invoice_resp, Exception) and invoice_resp.status_code == 200:
+            session.current_invoice = invoice_resp.json()
+        if not isinstance(plans_resp, Exception) and plans_resp.status_code == 200:
+            session.eligible_plans = plans_resp.json()
+    except Exception:
+        pass  # Pre-load failure is non-fatal
+
     return SessionResponse(session_id=session_id)
 
 
@@ -50,7 +77,12 @@ async def chat(
             detail="Session does not belong to this customer",
         )
 
-    agent = get_agent(tools=make_billing_tools(customer_id) + make_provisioning_tools(customer_id))
+    agent = get_agent(
+        tools=(
+            make_billing_tools(customer_id, preloaded_invoice=session.current_invoice)
+            + make_provisioning_tools(customer_id, preloaded_plans=session.eligible_plans)
+        )
+    )
     config = {"configurable": {"thread_id": request.session_id}}
 
     result = await agent.ainvoke(

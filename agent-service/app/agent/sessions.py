@@ -9,6 +9,8 @@ class Session:
         self.session_id = session_id
         self.customer_id = customer_id
         self.last_active: datetime = datetime.now(timezone.utc)
+        self.current_invoice: dict | None = None
+        self.eligible_plans: dict | None = None
 
     def is_expired(self) -> bool:
         return datetime.now(timezone.utc) - self.last_active > SESSION_TTL
