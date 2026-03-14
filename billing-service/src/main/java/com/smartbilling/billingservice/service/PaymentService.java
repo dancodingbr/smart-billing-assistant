@@ -5,6 +5,8 @@ import com.smartbilling.billingservice.exception.CustomerNotFoundException;
 import com.smartbilling.billingservice.exception.PaymentNotFoundException;
 import com.smartbilling.billingservice.repository.CustomerRepository;
 import com.smartbilling.billingservice.repository.PaymentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -12,6 +14,8 @@ import java.util.UUID;
 
 @Service
 public class PaymentService {
+
+    private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
 
     private final CustomerRepository customerRepository;
     private final PaymentRepository paymentRepository;
@@ -34,6 +38,7 @@ public class PaymentService {
      */
     public Mono<PaymentDTO> getPaymentStatus(UUID customerId) {
         return customerRepository.findById(customerId)
+                .doOnSubscribe(ignored -> log.info("Fetching payment status"))
                 .switchIfEmpty(Mono.error(new CustomerNotFoundException(customerId)))
                 .flatMap(ignored ->
                         paymentRepository.findLatestByCustomerId(customerId)

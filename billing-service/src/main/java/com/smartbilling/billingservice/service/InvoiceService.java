@@ -10,6 +10,8 @@ import com.smartbilling.billingservice.exception.NoCurrentInvoiceException;
 import com.smartbilling.billingservice.repository.CustomerRepository;
 import com.smartbilling.billingservice.repository.InvoiceLineItemRepository;
 import com.smartbilling.billingservice.repository.InvoiceRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -24,6 +26,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class InvoiceService {
+
+    private static final Logger log = LoggerFactory.getLogger(InvoiceService.class);
 
     private final CustomerRepository customerRepository;
     private final InvoiceRepository invoiceRepository;
@@ -48,6 +52,7 @@ public class InvoiceService {
         return customerRepository.findById(customerId)
                 .switchIfEmpty(Mono.error(new CustomerNotFoundException(customerId)))
                 .flatMap(customer -> {
+                    log.info("Fetching current invoice");
                     if ("SUSPENDED".equals(customer.getAccountStatus())) {
                         return invoiceRepository.findLatestByCustomerId(customerId)
                                 .map(inv -> inv.getTotalAmount())
@@ -74,8 +79,9 @@ public class InvoiceService {
     public Mono<InvoiceComparisonDTO> getInvoiceComparison(UUID customerId) {
         return customerRepository.findById(customerId)
                 .switchIfEmpty(Mono.error(new CustomerNotFoundException(customerId)))
-                .flatMap(ignored ->
-                        invoiceRepository.findTwoMostRecentByCustomerId(customerId)
+                .flatMap(ignored -> {
+                    log.info("Fetching invoice comparison");
+                    return invoiceRepository.findTwoMostRecentByCustomerId(customerId)
                                 .collectList()
                                 .flatMap(invoices -> {
                                     if (invoices.isEmpty()) {
@@ -97,7 +103,8 @@ public class InvoiceService {
 
                                     return Mono.zip(currentMono, prevMono)
                                             .map(t -> buildComparison(customerId, t.getT1(), t.getT2().orElse(null)));
-                                }));
+                                });
+                });
     }
 
     private InvoiceComparisonDTO buildComparison(UUID customerId, InvoiceDTO current, InvoiceDTO previous) {

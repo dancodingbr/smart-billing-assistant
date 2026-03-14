@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 
 from app.api.chat import router as chat_router
+from app.core.logging import configure_logging
+
+configure_logging()
 
 app = FastAPI(title="Smart Billing Assistant — Agent Service")
 

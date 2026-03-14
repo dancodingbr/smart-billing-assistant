@@ -16,6 +16,8 @@ import com.smartbilling.provisioningservice.exception.PlanNotFoundException;
 import com.smartbilling.provisioningservice.repository.CustomerLineRepository;
 import com.smartbilling.provisioningservice.repository.PlanChangeRepository;
 import com.smartbilling.provisioningservice.repository.PlanRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class PlanService {
+
+    private static final Logger log = LoggerFactory.getLogger(PlanService.class);
 
     private final PlanRepository planRepository;
     private final CustomerLineRepository customerLineRepository;
@@ -50,6 +54,7 @@ public class PlanService {
     }
 
     public EligiblePlansDTO getEligiblePlans(UUID customerId) {
+        log.info("Fetching eligible plans");
         CustomerLine line = customerLineRepository.findById(customerId)
                 .orElseThrow(() -> new CustomerLineNotFoundException(customerId));
 
@@ -68,6 +73,7 @@ public class PlanService {
 
     @Transactional
     public ChangePlanResponse changePlan(ChangePlanRequest request) {
+        log.info("Processing plan change request");
         UUID customerId = request.customerId();
         UUID newPlanId = request.planId();
 
@@ -114,6 +120,7 @@ public class PlanService {
     }
 
     public CustomerLineDTO getCustomerLine(UUID customerId) {
+        log.info("Fetching customer line");
         CustomerLine line = customerLineRepository.findById(customerId)
                 .orElseThrow(() -> new CustomerLineNotFoundException(customerId));
 
