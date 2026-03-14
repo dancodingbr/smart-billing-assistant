@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: Start services
         env:
+          BUILD_TARGET: prod
           POSTGRES_USER: smartbilling
           POSTGRES_PASSWORD: smartbilling_pass
           POSTGRES_DB: smartbilling_db

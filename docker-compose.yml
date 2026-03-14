@@ -22,7 +22,7 @@ services:
   billing-service:
     build:
       context: ./billing-service
-      target: dev
+      target: ${BUILD_TARGET:-dev}
     ports:
       - "8081:8081"
     environment:
@@ -47,7 +47,7 @@ services:
   provisioning-service:
     build:
       context: ./provisioning-service
-      target: dev
+      target: ${BUILD_TARGET:-dev}
     ports:
       - "8082:8082"
     environment:
