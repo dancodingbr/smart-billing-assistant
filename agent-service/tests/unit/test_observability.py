@@ -36,8 +36,10 @@ async def test_no_financial_pii_in_billing_tool_logs(respx_mock):
         "lineItems": [{"category": "PLAN_FEE", "description": "Basic Plan", "amount": "49.99"}],
     }
 
+    from app.core.config import settings
+
     respx_mock.get(
-        "http://billing-service:8081/api/v1/billing/invoices/current",
+        f"{settings.billing_service_url}/api/v1/billing/invoices/current",
         params={"customerId": "cust-123"},
     ).mock(return_value=httpx.Response(200, json=invoice_data))
 
@@ -68,8 +70,10 @@ async def test_customer_id_in_structlog_context(respx_mock):
     import httpx
     from app.core.logging import get_logger
 
+    from app.core.config import settings
+
     respx_mock.get(
-        "http://billing-service:8081/api/v1/billing/invoices/current",
+        f"{settings.billing_service_url}/api/v1/billing/invoices/current",
         params={"customerId": "cust-456"},
     ).mock(return_value=httpx.Response(404))
 
