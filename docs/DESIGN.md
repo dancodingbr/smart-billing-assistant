@@ -258,16 +258,14 @@ Configuration is provided exclusively via environment variables. A `.env.example
 ```mermaid
 flowchart LR
     A([Local: Green\nfeat/fix commit]) --> B[git push\nfeature branch]
-    B --> C[ci.yml\ntriggers]
-    C --> D[test-billing-service\ntest-provisioning-service\ntest-agent-service\nin parallel]
-    D --> E[sast\nSonarQube]
-    D --> F[dast\nOWASP ZAP]
-    E --> G([Open PR\nto main])
-    F --> G
-    G --> H[CI green +\ncode review]
-    H --> I[Merge to main]
-    I --> J[release.yml\ntriggers]
-    J --> K[Full test suite\nre-run]
+    B --> C[ci.yml\ntriggers on push]
+    C --> D[test-billing-service\ntest-provisioning-service\ntest-agent-service\nin parallel\npath-filtered]
+    D --> G([Open PR\nto main])
+    G --> H[ci.yml\ntriggers on PR]
+    H --> D2[tests + sast + dast\non PR]
+    D2 --> I[CI green +\ncode review]
+    I --> J[Merge to main]
+    J --> K[release.yml\ntriggers]
     K --> L([Semantic Release\nGitHub Release + tag])
 ```
 
@@ -278,7 +276,7 @@ flowchart LR
 | `BREAKING CHANGE:` footer | major (X.0.0) | Yes |
 | `docs:`, `refactor:`, `chore:` | none | No |
 
-CI workflow files: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.github/workflows/release.yml`](../.github/workflows/release.yml)
+CI workflow files: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (tests + SAST + DAST on PRs), [`.github/workflows/release.yml`](../.github/workflows/release.yml) (Semantic Release on merge to main)
 Dependency scanning: [`.github/dependabot.yml`](../.github/dependabot.yml) (weekly, all four ecosystems)
 
 ---
@@ -329,7 +327,7 @@ Dependency scanning: [`.github/dependabot.yml`](../.github/dependabot.yml) (week
 - **Session:** CI Optimization — Part 2: DAST Decoupling (2026-03-09)
 
 - **Summary of decisions established:**
-  - **D-R — DAST cadence:** DAST removed from `ci.yml` entirely and moved to a dedicated `dast.yml` workflow. Triggers: `push` to `main` path-filtered to `agent-service/**`, `billing-service/**`, `provisioning-service/**` (auto-runs after each service task merges) + weekly schedule (Monday 02:00 UTC) + `workflow_dispatch`. Rationale: `docker compose up --wait --timeout 120` wasted ~4 minutes per PR on a stack that doesn't exist yet; ZAP has zero value before Task 05 (agent-service foundation). Path filter ensures DAST fires automatically on service task merges without running on docs/CI-only changes. Re-integration into `ci.yml` as a PR check deferred until all Tasks 03–13 are complete.
+  - **D-R — DAST cadence (superseded by D-Z):** DAST removed from `ci.yml` entirely and moved to a dedicated `dast.yml` workflow. Triggers: `push` to `main` path-filtered to `agent-service/**`, `billing-service/**`, `provisioning-service/**` (auto-runs after each service task merges) + weekly schedule (Monday 02:00 UTC) + `workflow_dispatch`. Rationale: `docker compose up --wait --timeout 120` wasted ~4 minutes per PR on a stack that doesn't exist yet; ZAP has zero value before Task 05 (agent-service foundation). Path filter ensures DAST fires automatically on service task merges without running on docs/CI-only changes. Re-integration into `ci.yml` as a PR check deferred until all Tasks 03–13 are complete.
 
 - **Session:** Local Workflow Automation — Claude Code Hooks (2026-03-11)
 
@@ -349,3 +347,8 @@ Dependency scanning: [`.github/dependabot.yml`](../.github/dependabot.yml) (week
 
 - **Summary of decisions established:**
   - **D-Y — Automated validation replaces manual checklist:** Step 3 of the Task Completion Protocol is updated. Instead of presenting a checklist and waiting for the user to relay results, Claude: (1) reads auth credentials from `.env` (INTERNAL_TOKEN, JWT_SECRET) and looks up the demo customer ID from the DB; (2) executes every acceptance scenario as HTTP calls with programmatic assertions on status codes, response fields, and DB state; (3) for agent-service LLM scenarios, asserts keyword presence in responses (retries once after 30 s on 429, marks as SKIPPED if still rate-limited); (4) presents a structured pass/fail table; (5) keeps the stack running and waits for user confirmation before tearing down — the user is free to explore but is not required to relay any output. If any scenario fails, Claude fixes and re-runs automatically (max 3 cycles). Rationale: the prior "relay" model required the user to copy-paste curl output and report results verbally, adding friction and context-switching cost. The automated model makes the validation observable without burdening the user.
+
+- **Session:** CI Pipeline Simplification (2026-03-14)
+
+- **Summary of decisions established:**
+  - **D-Z — CI consolidation (supersedes D-R):** `dast.yml` deleted; DAST re-integrated into `ci.yml` as a non-blocking job running on PRs to `main` when service files change (path filter: `billing-service/**`, `provisioning-service/**`, `agent-service/**`). All tasks 03–13 are now complete, so the "deferred until stack exists" condition from D-R is lifted. `continue-on-error: true` and `fail_action: false` are preserved — DAST findings appear as ZAP report artifacts but do not block merge. The `gate` job remains gated on tests only, not SAST or DAST. `workflow_dispatch` removed from `ci.yml` (no longer needed; branches can be retriggered by a push). `release.yml` stripped of its three duplicate test jobs — it now runs only Semantic Release on merge to `main`, eliminating the double test run that previously occurred (once on PR, once post-merge). Automated GitHub Releases and changelogs are preserved.

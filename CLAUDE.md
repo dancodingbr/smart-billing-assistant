@@ -22,7 +22,7 @@ Apply KISS, YAGNI, AHA (prefer over DRY when readability improves), and SOLID to
 - No task is "Done" without a 100% pass rate on all new logic.
 - Shift-left security:
     - SAST: SonarQube (runs on PRs via CI)
-    - DAST: OWASP ZAP (auto on merge to main when service files change; weekly schedule; manual dispatch via `dast.yml`)
+    - DAST: OWASP ZAP (runs on PRs via CI when service files change; non-blocking)
     - SCA: GitHub Dependabot (weekly)
 
 ## Quality Gates
