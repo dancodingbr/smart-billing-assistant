@@ -2,6 +2,9 @@ package com.smartbilling.billingservice.controller;
 
 import com.smartbilling.billingservice.dto.PaymentDTO;
 import com.smartbilling.billingservice.service.PaymentService;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -22,9 +25,14 @@ import java.util.UUID;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final MeterRegistry meterRegistry;
+    private final Counter paymentStatusCounter;
 
-    public PaymentController(PaymentService paymentService) {
+    public PaymentController(PaymentService paymentService, MeterRegistry meterRegistry) {
         this.paymentService = paymentService;
+        this.meterRegistry = meterRegistry;
+        this.paymentStatusCounter = Counter.builder("billing.payment.status.requests")
+                .description("Number of payment-status requests").register(meterRegistry);
     }
 
     @GetMapping("/payments/status")
@@ -39,7 +47,14 @@ public class PaymentController {
     public Mono<ResponseEntity<PaymentDTO>> getPaymentStatus(
             @Parameter(description = "Customer UUID", required = true)
             @RequestParam UUID customerId) {
+        Timer.Sample sample = Timer.start(meterRegistry);
         return paymentService.getPaymentStatus(customerId)
-                .map(ResponseEntity::ok);
+                .map(ResponseEntity::ok)
+                .doFinally(sig -> {
+                    paymentStatusCounter.increment();
+                    sample.stop(Timer.builder("billing.payment.status.latency")
+                            .description("Payment status retrieval latency")
+                            .register(meterRegistry));
+                });
     }
 }

@@ -3,6 +3,9 @@ package com.smartbilling.billingservice.controller;
 import com.smartbilling.billingservice.dto.InvoiceComparisonDTO;
 import com.smartbilling.billingservice.dto.InvoiceDTO;
 import com.smartbilling.billingservice.service.InvoiceService;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,9 +26,17 @@ import java.util.UUID;
 public class InvoiceController {
 
     private final InvoiceService invoiceService;
+    private final MeterRegistry meterRegistry;
+    private final Counter currentInvoiceCounter;
+    private final Counter comparisonCounter;
 
-    public InvoiceController(InvoiceService invoiceService) {
+    public InvoiceController(InvoiceService invoiceService, MeterRegistry meterRegistry) {
         this.invoiceService = invoiceService;
+        this.meterRegistry = meterRegistry;
+        this.currentInvoiceCounter = Counter.builder("billing.invoice.current.requests")
+                .description("Number of current-invoice requests").register(meterRegistry);
+        this.comparisonCounter = Counter.builder("billing.invoice.comparison.requests")
+                .description("Number of invoice-comparison requests").register(meterRegistry);
     }
 
     @GetMapping("/invoices/current")
@@ -40,8 +51,15 @@ public class InvoiceController {
     public Mono<ResponseEntity<InvoiceDTO>> getCurrentInvoice(
             @Parameter(description = "Customer UUID", required = true)
             @RequestParam UUID customerId) {
+        Timer.Sample sample = Timer.start(meterRegistry);
         return invoiceService.getCurrentInvoice(customerId)
-                .map(ResponseEntity::ok);
+                .map(ResponseEntity::ok)
+                .doFinally(sig -> {
+                    currentInvoiceCounter.increment();
+                    sample.stop(Timer.builder("billing.invoice.current.latency")
+                            .description("Current invoice retrieval latency")
+                            .register(meterRegistry));
+                });
     }
 
     @GetMapping("/invoices/comparison")
@@ -55,7 +73,14 @@ public class InvoiceController {
     public Mono<ResponseEntity<InvoiceComparisonDTO>> getInvoiceComparison(
             @Parameter(description = "Customer UUID", required = true)
             @RequestParam UUID customerId) {
+        Timer.Sample sample = Timer.start(meterRegistry);
         return invoiceService.getInvoiceComparison(customerId)
-                .map(ResponseEntity::ok);
+                .map(ResponseEntity::ok)
+                .doFinally(sig -> {
+                    comparisonCounter.increment();
+                    sample.stop(Timer.builder("billing.invoice.comparison.latency")
+                            .description("Invoice comparison latency")
+                            .register(meterRegistry));
+                });
     }
 }

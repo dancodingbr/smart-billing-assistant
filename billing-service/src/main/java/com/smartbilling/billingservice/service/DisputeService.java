@@ -8,6 +8,8 @@ import com.smartbilling.billingservice.exception.DuplicateDisputeException;
 import com.smartbilling.billingservice.repository.DisputeRepository;
 import com.smartbilling.billingservice.repository.InvoiceLineItemRepository;
 import com.smartbilling.billingservice.repository.InvoiceRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -17,6 +19,7 @@ import java.util.UUID;
 @Service
 public class DisputeService {
 
+    private static final Logger log = LoggerFactory.getLogger(DisputeService.class);
     private static final int DISPUTE_WINDOW_DAYS = 90;
 
     private final DisputeRepository disputeRepository;
@@ -40,6 +43,7 @@ public class DisputeService {
     public Mono<DisputeDTO> fileDispute(UUID customerId, UUID invoiceId,
                                         UUID lineItemId, String reason) {
         return lineItemRepository.findById(lineItemId)
+                .doOnSubscribe(ignored -> log.info("Filing dispute"))
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Line item not found: " + lineItemId)))
                 .flatMap(lineItem -> invoiceRepository.findById(invoiceId)
                         .switchIfEmpty(Mono.error(new IllegalArgumentException("Invoice not found: " + invoiceId)))
@@ -79,6 +83,7 @@ public class DisputeService {
      */
     public Mono<DisputeDTO> getDisputeStatus(UUID disputeId) {
         return disputeRepository.findById(disputeId)
+                .doOnSubscribe(ignored -> log.info("Fetching dispute status"))
                 .switchIfEmpty(Mono.error(new DisputeNotFoundException(disputeId)))
                 .map(DisputeDTO::from);
     }

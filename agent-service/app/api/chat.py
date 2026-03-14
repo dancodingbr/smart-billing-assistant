@@ -8,6 +8,7 @@ from app.agent.graph import get_agent
 from app.agent.sessions import session_store
 from app.core.config import settings
 from app.core.http_client import internal_http_client
+from app.core.logging import get_logger
 from app.core.security import validate_jwt
 from app.tools.billing import make_billing_tools
 from app.tools.provisioning import make_provisioning_tools
@@ -34,6 +35,8 @@ async def create_session(customer_id: str = Depends(validate_jwt)) -> SessionRes
     """Create a new conversation session and eagerly pre-load invoice and plan context."""
     session_id = session_store.create(customer_id)
     session = session_store._sessions[session_id]
+    log = get_logger(customer_id=customer_id, session_id=session_id)
+    log.info("session_created")
 
     # Eager pre-load — failures are non-fatal; tools fall back to on-demand fetching
     try:
@@ -76,6 +79,9 @@ async def chat(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Session does not belong to this customer",
         )
+
+    log = get_logger(customer_id=customer_id, session_id=request.session_id)
+    log.info("chat_request")
 
     agent = get_agent(
         tools=(
