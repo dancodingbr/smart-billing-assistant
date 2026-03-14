@@ -36,6 +36,9 @@ jobs:
           LANGCHAIN_API_KEY: ${{ secrets.LANGCHAIN_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: docker compose up --wait --timeout 120
+      - name: Dump service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
       - name: OWASP ZAP baseline scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
