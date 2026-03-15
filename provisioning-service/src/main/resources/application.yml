@@ -11,12 +11,9 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
     open-in-view: false
   flyway:
-    url: ${JDBC_URL:jdbc:postgresql://localhost:5432/provisioning_db}
-    user: ${DB_USERNAME:provisioning_user}
-    password: ${DB_PASSWORD:provisioning_pass}
     schemas: provisioning
     locations: classpath:db/migration
 

@@ -1,5 +1,7 @@
 name: CI
 
+# Runs on every push to feature/fix branches and on PRs targeting main.
+# Direct push to main is not permitted (branch protection).
 on:
   push:
     branches-ignore:
@@ -8,11 +10,18 @@ on:
     branches:
       - main
 
+# If a new push arrives on the same branch while CI is running, cancel the
+# stale run and start fresh. Saves CI minutes on rapid iteration. (D-M)
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+
+  # ── PATH FILTER ─────────────────────────────────────────────────────────────
+  # Detects which services changed so downstream jobs can skip themselves when
+  # their files weren't touched. Changes to ci.yml or docker-compose.yml
+  # trigger all three services, since those files affect every build. (D-K)
   changes:
     name: Detect changed services
     runs-on: ubuntu-latest
@@ -42,6 +51,11 @@ jobs:
               - '.github/workflows/ci.yml'
               - 'docker-compose.yml'
 
+  # ── BILLING SERVICE TESTS ───────────────────────────────────────────────────
+  # Skipped entirely when billing files didn't change.
+  # Spins up a real PostgreSQL 15 sidecar so Testcontainers tests have a live
+  # DB without needing Docker-in-Docker. Env vars override Spring Boot
+  # auto-config to point at the sidecar instead of starting their own container.
   test-billing-service:
     name: Test billing-service
     runs-on: ubuntu-latest
@@ -80,6 +94,8 @@ jobs:
           SPRING_FLYWAY_PASSWORD: billing
         run: ./gradlew test
 
+  # ── PROVISIONING SERVICE TESTS ──────────────────────────────────────────────
+  # Same pattern as billing-service but uses JDBC datasource vars (JPA, not R2DBC).
   test-provisioning-service:
     name: Test provisioning-service
     runs-on: ubuntu-latest
@@ -115,6 +131,10 @@ jobs:
           SPRING_DATASOURCE_PASSWORD: provisioning
         run: ./gradlew test
 
+  # ── AGENT SERVICE TESTS ─────────────────────────────────────────────────────
+  # No DB sidecar needed — Java services are mocked via respx in pytest.
+  # Exit-code 5 means "no tests collected" (e.g. only non-test files changed);
+  # treated as success rather than a pipeline failure.
   test-agent-service:
     name: Test agent-service
     runs-on: ubuntu-latest
@@ -143,6 +163,11 @@ jobs:
           s=$?
           [ $s -eq 5 ] && exit 0 || exit $s
 
+  # ── SAST (SonarQube) ────────────────────────────────────────────────────────
+  # Runs only on PRs — not on every WIP push — to avoid wasting CI minutes. (D-L)
+  # `always()` keeps this job alive even when some test jobs were skipped due to
+  # path filtering. Aborts if any test job actually failed.
+  # Silently skips individual scans if SONAR_TOKEN secret is not configured.
   sast:
     name: SAST (SonarQube)
     runs-on: ubuntu-latest
@@ -153,7 +178,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: 0          # Full history required for accurate blame/diff analysis
       - name: Set up Java 21
         uses: actions/setup-java@v5
         with:
@@ -169,6 +194,12 @@ jobs:
         working-directory: provisioning-service
         run: ./gradlew sonar
 
+  # ── DAST (OWASP ZAP) ────────────────────────────────────────────────────────
+  # Runs on PRs only when service code changed (no value scanning docs commits).
+  # Boots the full Docker Compose stack, runs ZAP baseline crawl against
+  # agent-service at :8000, then always tears down. (D-Z)
+  # `continue-on-error: true` and `fail_action: false` are belt-and-suspenders:
+  # ZAP findings are uploaded as artifacts but never block the merge.
   dast:
     name: DAST (OWASP ZAP)
     runs-on: ubuntu-latest
@@ -209,10 +240,17 @@ jobs:
         with:
           target: http://localhost:8000
           fail_action: false
+          allow_issue_writing: false
       - name: Tear down services
         if: always()
         run: docker compose down --volumes
 
+  # ── CI GATE ─────────────────────────────────────────────────────────────────
+  # This is the ONLY job configured as a required status check in branch
+  # protection. It aggregates the three test jobs and passes when they all
+  # either passed or were skipped (path-filtered). This prevents a skipped
+  # job from blocking a PR that only touched one service's files. (D-N)
+  # SAST and DAST are intentionally excluded — informational only.
   gate:
     name: CI Gate
     runs-on: ubuntu-latest
