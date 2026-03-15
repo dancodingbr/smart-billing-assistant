@@ -240,6 +240,7 @@ jobs:
         with:
           target: http://localhost:8000
           fail_action: false
+          allow_issue_writing: false
       - name: Tear down services
         if: always()
         run: docker compose down --volumes
