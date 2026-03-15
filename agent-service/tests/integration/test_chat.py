@@ -127,3 +127,30 @@ def test_chat_session_belongs_to_different_customer_returns_403(client):
         headers=headers_b,
     )
     assert response.status_code == 403
+
+
+def test_chat_llm_failure_returns_503(client, auth_headers, mocked_java_services):
+    """When the LLM raises an exception (e.g. invalid API key, network error),
+    the endpoint must return 503 instead of leaking a raw 500 stack trace.
+
+    This reproduces the 'Internal Server Error' a user receives when the stack
+    is running but GOOGLE_API_KEY is missing or set to the placeholder default.
+    """
+    session_resp = client.post("/chat/session", headers=auth_headers)
+    assert session_resp.status_code == 201
+    session_id = session_resp.json()["session_id"]
+
+    mock_agent = MagicMock()
+    mock_agent.ainvoke = AsyncMock(
+        side_effect=Exception("API key not valid. Please pass a valid API key.")
+    )
+
+    with patch("app.api.chat.get_agent", return_value=mock_agent):
+        response = client.post(
+            "/chat",
+            json={"session_id": session_id, "message": "What is my current bill?"},
+            headers=auth_headers,
+        )
+
+    assert response.status_code == 503
+    assert "detail" in response.json()
