@@ -29,7 +29,7 @@ public class InternalTokenFilter implements WebFilter {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
-        if (path.startsWith("/actuator")) {
+        if (isPublicPath(path)) {
             return chain.filter(exchange);
         }
 
@@ -40,5 +40,12 @@ public class InternalTokenFilter implements WebFilter {
         }
 
         return chain.filter(exchange);
+    }
+
+    private boolean isPublicPath(String path) {
+        return path.startsWith("/actuator")
+                || path.startsWith("/swagger-ui")
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/webjars");
     }
 }

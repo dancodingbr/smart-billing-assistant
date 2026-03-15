@@ -150,12 +150,14 @@ curl -X POST http://localhost:8000/chat \
 
 #### Observability
 
-| Tool | URL |
-|---|---|
-| Swagger UI — billing-service | http://localhost:8081/swagger-ui.html |
-| Swagger UI — provisioning-service | http://localhost:8082/swagger-ui.html |
-| Grafana dashboards | http://localhost:3000 |
-| Prometheus | http://localhost:9090 |
+| Tool | URL | Notes |
+|---|---|---|
+| Swagger UI — billing-service | http://localhost:8081/swagger-ui.html | No auth header required — publicly accessible |
+| Swagger UI — provisioning-service | http://localhost:8082/swagger-ui.html | No auth header required — publicly accessible |
+| Grafana dashboards | http://localhost:3000 | Default credentials: `admin` / `admin` |
+| Prometheus | http://localhost:9090 | Scrapes `/actuator/prometheus` on both Java services |
+| LangSmith traces | https://smith.langchain.com | Sign in with your account; select the project name set in `LANGCHAIN_PROJECT` (default: `smart-billing-assistant`). Set `LANGCHAIN_TRACING_V2=false` in `.env` to disable. |
+| Google AI Studio usage | https://aistudio.google.com | View `gemini-2.5-flash` quota and request history under your API key. |
 
 ## API
 

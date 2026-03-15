@@ -91,10 +91,17 @@ async def chat(
     )
     config = {"configurable": {"thread_id": request.session_id}}
 
-    result = await agent.ainvoke(
-        {"messages": [HumanMessage(content=request.message)]},
-        config=config,
-    )
+    try:
+        result = await agent.ainvoke(
+            {"messages": [HumanMessage(content=request.message)]},
+            config=config,
+        )
+    except Exception as exc:
+        log.error("agent_invocation_failed", error=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The assistant is temporarily unavailable. Please try again later.",
+        ) from exc
 
     messages = result.get("messages", [])
     last_content = messages[-1].content if messages else "I could not process your request."
