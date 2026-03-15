@@ -90,4 +90,54 @@ node_modules
 *.DS_Store
 .vscode/
 .env
+.env.local
+.env.test
+.env.development
+.env.staging
+.env.production
+
+# Maven build output
+target/
+
+# Gradle
+.gradle
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+
+# Docker Compose local overrides
+docker-compose.override.yml
+docker-compose.local.yml
+
+# SonarQube scanner
+.scannerwork/
+
+# Windows OS files
+Thumbs.db
+ehthumbs.db
+desktop.ini
 
