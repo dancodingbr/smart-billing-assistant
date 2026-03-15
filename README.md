@@ -39,7 +39,7 @@ graph LR
 - TDD: Red → Green → Refactor for all logic
 - Conventional Commits (`feat:`, `fix:`, `docs:`, …)
 - CI runs on every PR (tests, SAST via SonarQube)
-- DAST (OWASP ZAP) runs on merge to main and weekly
+- DAST (OWASP ZAP) runs on merge to main
 
 ## Building and Running
 
@@ -61,7 +61,7 @@ Copy `.env.example` to `.env`. Most values are pre-configured for Docker Compose
 | `GOOGLE_API_KEY` | [aistudio.google.com](https://aistudio.google.com) → Get API key. Free tier (uses `gemini-2.5-flash`), no credit card required. |
 | `LANGCHAIN_API_KEY` | [smith.langchain.com](https://smith.langchain.com) → Settings → API Keys. Optional — set `LANGCHAIN_TRACING_V2=false` to disable tracing. |
 
-#### Instructions
+#### Starting the Environment
 
 ```bash
 # 1. Clone the repository
@@ -114,11 +114,7 @@ All requests require a signed JWT. Run the helper script — it reads `JWT_SECRE
 # eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
-Copy the printed token and use it as the `Bearer` value in all subsequent requests. Optionally pass a custom `customer_id`:
-
-```bash
-./scripts/generate-token.sh cust-999
-```
+Copy the printed token and use it as the `Bearer` value in all subsequent requests.
 
 **Step 2 — Create a session:**
 
@@ -156,8 +152,8 @@ curl -X POST http://localhost:8000/chat \
 | Swagger UI — provisioning-service | http://localhost:8082/swagger-ui.html | No auth header required — publicly accessible |
 | Grafana dashboards | http://localhost:3000 | Default credentials: `admin` / `admin` |
 | Prometheus | http://localhost:9090 | Scrapes `/actuator/prometheus` on both Java services |
-| LangSmith traces | https://smith.langchain.com | Sign in with your account; select the project name set in `LANGCHAIN_PROJECT` (default: `smart-billing-assistant`). Set `LANGCHAIN_TRACING_V2=false` in `.env` to disable. |
-| Google AI Studio usage | https://aistudio.google.com | View `gemini-2.5-flash` quota and request history under your API key. |
+| LangSmith | https://smith.langchain.com | Sign in with your account; select the project name set in `LANGCHAIN_PROJECT` (default: `smart-billing-assistant`); click on Monitoring |
+| Google AI Studio | https://aistudio.google.com | Sign in with your account; create an API key; click on Dashboard → Usage |
 
 ## API
 
