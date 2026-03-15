@@ -2,16 +2,21 @@ package com.smartbilling.provisioningservice.config;
 
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Runs Flyway migrations at startup explicitly.
+ * Runs Flyway migrations at startup.
  *
- * Ensures the provisioning schema and tables are created before
- * JPA validation runs, regardless of Spring Boot auto-configuration behaviour.
+ * Spring Boot 4 does not guarantee that Flyway auto-configuration runs before
+ * the JPA EntityManagerFactory, so migrations are triggered explicitly here.
+ *
+ * Setting {@code spring.flyway.enabled=false} skips this bean (used in tests
+ * that invoke Flyway manually before the Spring context starts).
  */
 @Configuration
+@ConditionalOnProperty(name = "spring.flyway.enabled", havingValue = "true", matchIfMissing = true)
 public class FlywayConfig {
 
     @Bean(initMethod = "migrate")
