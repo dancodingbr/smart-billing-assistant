@@ -27,8 +27,18 @@ Apply KISS, YAGNI, AHA (prefer over DRY when readability improves), and SOLID to
 
 ## Quality Gates
 
-- **Code Coverage:** New code should aim for high test coverage. If a logic branch is untested, it is not "Done."
+- **Code Coverage:** New code must have ≥ 80% line coverage. Uncovered branches are not "Done."
 - **Regression Tests:** Re-run functional and non-functional tests to ensure previously passing tests still pass after any change.
+
+### Metrics (SonarQube Quality Gate)
+- **Maintainability Rating:** MUST be 'A'. Technical Debt Ratio must stay < 5%.
+- **Cognitive Complexity Thresholds:**
+    - Java (WebFlux/MVC): Max 15 per method (SonarQube default).
+    - Python (FastAPI/LangGraph): Max 15 per function/node; max 10 for production code under `app/` (test files exempt).
+- **Size Constraints:**
+    - Max Method Length: 30 lines (Java) / 25 lines (Python production code; test functions exempt).
+    - Max Class/Module Length: 300 lines.
+
 
 ## Task Completion Protocol
 
