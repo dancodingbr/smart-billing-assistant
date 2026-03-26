@@ -77,3 +77,12 @@ Apply KISS, YAGNI, AHA (prefer over DRY when readability improves), and SOLID to
 - **Artifacts:** Do not manually bump versions in `pom.xml` or `pyproject.toml` — Semantic Release handles versioning.
 - **Documentation:** When a feature is completed, update docs within the same commit as the feature.
 - **README:** After any task that changes user-visible behavior, update `README.md` following `@docs/templates/README_TEMPLATE.md`. Include the update in the same commit — do not create a separate docs commit.
+
+## Version Planning Protocol
+
+Whenever a new version is planned and features are approved:
+1. Update `docs/REQUIREMENTS.md` (and `docs/GLOSSARY.md` if new terms are introduced) with new user stories and acceptance criteria; append decisions to the Requirements History Notes.
+2. Update `docs/DESIGN.md` with architecture changes (diagrams, tech stack, directory structure, REST API contract, deployment table); append decisions to the Design History Notes.
+3. Update `docs/TASKS.md` with new task entries referencing the updated requirements.
+
+All three files must be updated in a single `docs:` commit before any implementation begins.
