@@ -192,3 +192,44 @@
   - Write `.feature` files for the 6 end-to-end conversation scenarios (one per user story happy path)
   - Implement step definitions using FastAPI test client + respx-mocked Java services
   - All scenarios must pass before any story is marked Done
+
+---
+
+## Task 14: OPS-04 — Python Linting in CI
+### Reference: Design decision [D-AD](DESIGN.md#design-history-notes-discussion-between-architect-and-the-developers)
+- ST-01: **agent-service:**
+  - Add `ruff>=0.4.0` and `mypy>=1.10.0` to `[project.optional-dependencies] dev` in `pyproject.toml`
+  - Add `[tool.ruff]` config section: `line-length = 100`, `target-version = "py311"`, `select = ["E", "F", "W", "I"]`
+  - Add `[tool.mypy]` config section: `python_version = "3.11"`, `files = ["app"]`, `ignore_missing_imports = true`
+  - Run `ruff check . && ruff format --check .` locally; fix all violations in `app/`
+  - Run `mypy app` locally; fix all type errors
+- ST-02: **CI:**
+  - In `.github/workflows/ci.yml`, add two steps to the `test-agent-service` job after "Install dependencies" and before "Run tests":
+    - `Lint (ruff)`: `ruff check . && ruff format --check .`
+    - `Type check (mypy)`: `mypy app`
+  - Verify both steps exit 0 on a clean PR
+
+---
+
+## Task 15: US-07 — Customer Chat UI
+### Reference: [US-07:S1](REQUIREMENTS.md#user-story-07--customer-chat-ui), [US-07:S2](REQUIREMENTS.md#user-story-07--customer-chat-ui)
+- ST-01: **agent-service:**
+  - Add `demo_mode: bool = False` setting to `app/core/config.py`
+  - Add `CORSMiddleware` to `app/main.py` (allow_origins=["*"], allow_credentials=True)
+  - Write failing pytest unit tests for `POST /auth/demo-token`:
+    - `DEMO_MODE=true` + valid `customer_id` → 200, JWT payload contains `customer_id` claim
+    - `DEMO_MODE=false` → 403
+    - Empty `customer_id` → 400
+  - Write integration test asserting `Access-Control-Allow-Origin` header present on `POST /chat/session` response
+  - Implement `POST /auth/demo-token` in new file `app/api/auth.py`; JWT signed with `settings.jwt_secret` / `settings.jwt_algorithm`, expiry 1 hour
+  - Register auth router in `app/main.py`
+  - Implement until all tests pass; refactor
+- ST-02: **web-ui:**
+  - Create `web-ui/Dockerfile`: `FROM nginx:alpine`; `COPY app/ /usr/share/nginx/html`
+  - Create `web-ui/nginx.conf`: serve static files on port 80
+  - Create `web-ui/app/index.html`: customer ID input form + chat message thread layout
+  - Create `web-ui/app/app.js`: session flow — call `/auth/demo-token` → `/chat/session` → `/chat` per message; render responses; show typing indicator; auto-scroll to latest message
+- ST-03: **infrastructure:**
+  - Add `web-ui` service to `docker-compose.yml`: port 3001:80, depends on agent-service healthy
+  - Update `.env.example`: add `DEMO_MODE=false` with explanatory comment
+  - Update `README.md`: add web-ui access (`http://localhost:3001`) to Quickstart and Developer Setup sections

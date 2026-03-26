@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Smart Billing Assistant is composed of three independently deployable services: an **agent-service** (Python/FastAPI) that owns all customer-facing conversation and LangChain orchestration, a **billing-service** (Java/Spring WebFlux) that owns invoices, payments, and disputes, and a **provisioning-service** (Java/Spring MVC) that owns plan definitions and line configuration. The agent-service is the sole entry point for customers; it calls the two Java services over synchronous REST to carry out user requests. All conversational state is held in session-scoped LangGraph memory within the agent-service process. Observability is split by layer: LangSmith traces the agent's reasoning loop; Micrometer feeds Prometheus and Grafana for Java service metrics.
+The Smart Billing Assistant is composed of four independently deployable services: a **web-ui** (nginx static SPA) that provides a browser-based customer chat interface, an **agent-service** (Python/FastAPI) that owns all customer-facing conversation and LangChain orchestration, a **billing-service** (Java/Spring WebFlux) that owns invoices, payments, and disputes, and a **provisioning-service** (Java/Spring MVC) that owns plan definitions and line configuration. The web-ui calls agent-service directly from the browser; the agent-service calls the two Java services over synchronous REST to carry out user requests. All conversational state is held in session-scoped LangGraph memory within the agent-service process. Observability is split by layer: LangSmith traces the agent's reasoning loop; Micrometer feeds Prometheus and Grafana for Java service metrics.
 
 ---
 
@@ -45,7 +45,11 @@ sequenceDiagram
 ```mermaid
 graph TB
     subgraph Client
-        C([Customer / API Consumer])
+        C([Customer Browser])
+    end
+
+    subgraph web-ui [:3001]
+        WU[nginx\nStatic SPA]
     end
 
     subgraph agent-service [:8000]
@@ -77,7 +81,8 @@ graph TB
         PR --> GR
     end
 
-    C -->|HTTPS + JWT| FA
+    C -->|HTTP| WU
+    C -->|HTTP + JWT| FA
     T -->|REST| BW
     T -->|REST| PM
     LC -.->|Traces| LS
@@ -107,6 +112,8 @@ graph TB
 | Observability | Micrometer | included with Spring Boot |
 | | Prometheus | 2.x |
 | | Grafana | 10.x |
+| Web UI | nginx | alpine |
+| | HTML / vanilla JS | — |
 | Infrastructure | Docker | 24+ |
 | | Docker Compose | v2 |
 
@@ -138,6 +145,12 @@ smart-billing-assistant/
 │   │       └── db/migration/
 │   ├── src/test/
 │   └── Dockerfile
+├── web-ui/
+│   ├── app/
+│   │   ├── index.html    # Chat UI shell
+│   │   └── app.js        # Session + chat JS logic
+│   ├── Dockerfile
+│   └── nginx.conf
 ├── docker-compose.yml
 ├── .env.example
 └── docs/
@@ -151,8 +164,9 @@ smart-billing-assistant/
 
 **agent-service**
 - Owns: customer session lifecycle, LangChain ReAct orchestration, LangGraph session state, JWT validation, escalation logic
-- Exposes: `POST /chat` (receive customer message, return assistant response), `POST /chat/session` (start new session), `GET /health`
+- Exposes: `POST /chat` (receive customer message, return assistant response), `POST /chat/session` (start new session), `POST /auth/demo-token` (issue demo JWT; active only when `DEMO_MODE=true`), `GET /health`
 - Calls: billing-service and provisioning-service via HTTP using `httpx` async client
+- CORS middleware enabled; browser calls accepted from all origins in v2 (restrict to web-ui origin in production)
 
 **billing-service**
 - Owns: invoices, invoice line items, payments, disputes, customer account/delinquency status
@@ -166,9 +180,21 @@ smart-billing-assistant/
 
 #### Frontend
 
-No customer-facing UI in v1. The `agent-service` FastAPI is the integration surface. A future chat UI would call `POST /chat` directly.
+**web-ui**
+- Owns: browser-side session lifecycle, JWT storage (in-memory), chat message rendering
+- Served by: nginx (alpine) as static files on port 3001; stateless — no server-side logic
+- Calls (from browser JS): `POST /auth/demo-token` to obtain a demo JWT, then `POST /chat/session` and `POST /chat` directly against agent-service
 
 #### REST API Contract
+
+**agent-service** (`http://agent-service:8000`)
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/chat/session` | Create a new session; returns `session_id` |
+| `POST` | `/chat` | Send a message; returns assistant response |
+| `POST` | `/auth/demo-token` | Issue a demo JWT for a given `customer_id` (`DEMO_MODE=true` only) |
+| `GET` | `/health` | Health check |
 
 **billing-service** (`http://billing-service:8081/api/v1`)
 
@@ -240,6 +266,7 @@ No customer-facing UI in v1. The `agent-service` FastAPI is the integration surf
 
 | Service | Port | Notes |
 |---|---|---|
+| web-ui | 3001 | nginx serving static HTML/JS; browser JS calls agent-service directly |
 | agent-service | 8000 | uvicorn --reload, source mounted |
 | billing-service | 8081 | Spring DevTools live reload |
 | provisioning-service | 8082 | Spring DevTools live reload |
@@ -352,3 +379,11 @@ Dependency scanning: [`.github/dependabot.yml`](../.github/dependabot.yml) (week
 
 - **Summary of decisions established:**
   - **D-Z — CI consolidation (supersedes D-R):** `dast.yml` deleted; DAST re-integrated into `ci.yml` as a non-blocking job running on PRs to `main` when service files change (path filter: `billing-service/**`, `provisioning-service/**`, `agent-service/**`). All tasks 03–13 are now complete, so the "deferred until stack exists" condition from D-R is lifted. `continue-on-error: true` and `fail_action: false` are preserved — DAST findings appear as ZAP report artifacts but do not block merge. The `gate` job remains gated on tests only, not SAST or DAST. `workflow_dispatch` removed from `ci.yml` (no longer needed; branches can be retriggered by a push). `release.yml` stripped of its three duplicate test jobs — it now runs only Semantic Release on merge to `main`, eliminating the double test run that previously occurred (once on PR, once post-merge). Automated GitHub Releases and changelogs are preserved.
+
+- **Session:** v2 Planning — Customer Chat UI & Python Linting (2026-03-26)
+
+- **Summary of decisions established:**
+  - **D-AA — web-ui technology:** Plain HTML + vanilla JS over React. No build toolchain needed; KISS principle. A single `index.html` + `app.js` served by nginx:alpine is sufficient for the demo use case. React adds npm tooling overhead with no benefit at this scope.
+  - **D-AB — CORS policy:** `CORSMiddleware` added to agent-service allowing all origins (`*`) in v2. The web-ui serves static files; the browser JS calls agent-service directly on a different port. In production, origins should be restricted to the deployed web-ui domain.
+  - **D-AC — Demo token endpoint:** `POST /auth/demo-token` issues HS256 JWTs signed with `JWT_SECRET`, guarded by a `DEMO_MODE` env flag (returns 403 if false). This avoids embedding `JWT_SECRET` in the browser while keeping the demo self-contained. Not intended for production use.
+  - **D-AD — Python linting: ruff + mypy:** `ruff` is selected as the lint + format tool (replacing the flake8 + isort + black trio — same coverage, single binary, significantly faster). `mypy` added for static type checking scoped to `app/` with `ignore_missing_imports = true` to suppress noise from untyped third-party libraries (LangChain, LangGraph, LangSmith). Both tools are wired into the CI `test-agent-service` job as steps before pytest. No user story required — recorded here as an engineering quality decision.
