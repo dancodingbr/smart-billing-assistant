@@ -77,9 +77,7 @@ def test_two_turn_invoice_conversation_invoice_api_called_once(client, auth_head
         invoice_route = respx.get(INVOICE_ENDPOINT).mock(
             return_value=httpx.Response(200, json=SAMPLE_INVOICE)
         )
-        respx.get(PLANS_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_PLANS)
-        )
+        respx.get(PLANS_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_PLANS))
 
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             # Create session — pre-loads invoice
@@ -127,9 +125,7 @@ def test_cheaper_plan_request_uses_preloaded_plan_context(client, auth_headers):
     )
 
     with respx.mock:
-        respx.get(INVOICE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_INVOICE)
-        )
+        respx.get(INVOICE_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_INVOICE))
         plans_route = respx.get(PLANS_ENDPOINT).mock(
             return_value=httpx.Response(200, json=SAMPLE_PLANS)
         )

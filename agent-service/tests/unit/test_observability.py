@@ -25,6 +25,7 @@ def test_get_logger_is_importable():
 async def test_no_financial_pii_in_billing_tool_logs(respx_mock):
     """Billing tools must not log invoice amounts or payment amounts."""
     import httpx
+
     from app.tools.billing import make_billing_tools
 
     invoice_data = {
@@ -68,9 +69,9 @@ async def test_no_financial_pii_in_billing_tool_logs(respx_mock):
 async def test_customer_id_in_structlog_context(respx_mock):
     """get_logger must bind customer_id so it appears in log events."""
     import httpx
-    from app.core.logging import get_logger
 
     from app.core.config import settings
+    from app.core.logging import get_logger
 
     respx_mock.get(
         f"{settings.billing_service_url}/api/v1/billing/invoices/current",

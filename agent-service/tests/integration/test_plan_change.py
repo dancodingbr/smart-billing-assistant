@@ -53,8 +53,7 @@ def test_chat_plan_change_returns_confirmation(client, auth_headers):
     with patch("app.api.chat.get_agent", return_value=mock_agent):
         response = client.post(
             "/chat",
-            json={"session_id": session_id,
-                  "message": "I want to upgrade to the Standard Plan"},
+            json={"session_id": session_id, "message": "I want to upgrade to the Standard Plan"},
             headers=auth_headers,
         )
 

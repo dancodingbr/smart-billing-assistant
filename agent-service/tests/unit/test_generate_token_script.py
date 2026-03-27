@@ -14,8 +14,6 @@ import os
 import subprocess
 from pathlib import Path
 
-import pytest
-
 SCRIPT = (Path(__file__).parents[3] / "scripts" / "generate-token.sh").resolve()
 _TEST_SECRET = "test-jwt-secret-for-unit-tests"
 
@@ -35,9 +33,7 @@ def _env_with_secret() -> dict:
     virtual_env = env.pop("VIRTUAL_ENV", None)
     if virtual_env:
         path_parts = env.get("PATH", "").split(os.pathsep)
-        env["PATH"] = os.pathsep.join(
-            p for p in path_parts if not p.startswith(virtual_env)
-        )
+        env["PATH"] = os.pathsep.join(p for p in path_parts if not p.startswith(virtual_env))
 
     return env
 
@@ -51,8 +47,7 @@ def test_generate_token_exits_successfully():
         env=_env_with_secret(),
     )
     assert result.returncode == 0, (
-        f"Script exited with code {result.returncode}.\n"
-        f"stderr: {result.stderr}"
+        f"Script exited with code {result.returncode}.\nstderr: {result.stderr}"
     )
 
 

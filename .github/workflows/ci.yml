@@ -150,6 +150,12 @@ jobs:
       - name: Install dependencies
         working-directory: agent-service
         run: pip install ".[dev]"
+      - name: Lint (ruff)
+        working-directory: agent-service
+        run: ruff check . && ruff format --check .
+      - name: Type check (mypy)
+        working-directory: agent-service
+        run: mypy app
       - name: Run tests
         working-directory: agent-service
         env:

@@ -1,4 +1,5 @@
 """BDD acceptance tests for US-04 — Request a Plan Change."""
+
 from unittest.mock import patch
 
 import httpx
@@ -47,7 +48,8 @@ def upgrade_stub():
 def ask_upgrade(bdd_client, bdd_auth_headers, session_ctx):
     mock_agent = _mock_agent_response(
         "Your plan has been upgraded to the Standard Plan. "
-        "The change is effective immediately and the prorated difference will appear on your next invoice."
+        "The change is effective immediately and the prorated difference"
+        " will appear on your next invoice."
     )
     with respx.mock:
         respx.post(f"{PROVISIONING_URL}/api/v1/provisioning/plans/change").mock(
@@ -56,7 +58,10 @@ def ask_upgrade(bdd_client, bdd_auth_headers, session_ctx):
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             return bdd_client.post(
                 "/chat",
-                json={"session_id": session_ctx["session_id"], "message": "I want to upgrade my plan"},
+                json={
+                    "session_id": session_ctx["session_id"],
+                    "message": "I want to upgrade my plan",
+                },
                 headers=bdd_auth_headers,
             )
 

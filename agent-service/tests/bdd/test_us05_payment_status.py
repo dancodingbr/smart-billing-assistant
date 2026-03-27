@@ -1,4 +1,5 @@
 """BDD acceptance tests for US-05 — Check Payment Status."""
+
 from unittest.mock import patch
 
 import httpx
@@ -57,7 +58,10 @@ def ask_payment_status(bdd_client, bdd_auth_headers, session_ctx):
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             return bdd_client.post(
                 "/chat",
-                json={"session_id": session_ctx["session_id"], "message": "Did you receive my payment?"},
+                json={
+                    "session_id": session_ctx["session_id"],
+                    "message": "Did you receive my payment?",
+                },
                 headers=bdd_auth_headers,
             )
 

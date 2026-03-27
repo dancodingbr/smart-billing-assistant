@@ -1,4 +1,5 @@
 """BDD acceptance tests for US-06 — Contextual Follow-Up Questions."""
+
 from unittest.mock import patch
 
 import httpx
@@ -35,9 +36,7 @@ def authenticated_session_with_preload(bdd_client, bdd_auth_headers):
 
 @when('the customer first asks "What is my current bill?"', target_fixture="first_response")
 def first_ask(bdd_client, bdd_auth_headers, session_ctx):
-    mock_agent = _mock_agent_response(
-        "Your current bill is $89.99, due on April 15th."
-    )
+    mock_agent = _mock_agent_response("Your current bill is $89.99, due on April 15th.")
     with respx.mock:
         invoice_route = respx.get(f"{BILLING_URL}/api/v1/billing/invoices/current").mock(
             return_value=httpx.Response(200, json=SAMPLE_INVOICE)
@@ -45,7 +44,10 @@ def first_ask(bdd_client, bdd_auth_headers, session_ctx):
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             resp = bdd_client.post(
                 "/chat",
-                json={"session_id": session_ctx["session_id"], "message": "What is my current bill?"},
+                json={
+                    "session_id": session_ctx["session_id"],
+                    "message": "What is my current bill?",
+                },
                 headers=bdd_auth_headers,
             )
         session_ctx["invoice_fetch_count"] = invoice_route.call_count

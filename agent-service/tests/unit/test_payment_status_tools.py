@@ -58,13 +58,12 @@ def _get_payment_tool():
 
 # ── S1: PAID status ───────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_get_payment_status_s1_paid():
     tool = _get_payment_tool()
     with respx.mock:
-        respx.get(PAYMENT_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_PAYMENT_PAID)
-        )
+        respx.get(PAYMENT_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_PAYMENT_PAID))
         result = await tool.ainvoke({})
 
     assert result["status"] == "found"
@@ -74,6 +73,7 @@ async def test_get_payment_status_s1_paid():
 
 
 # ── S2: PENDING status ────────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_get_payment_status_s2_pending():
@@ -92,6 +92,7 @@ async def test_get_payment_status_s2_pending():
 
 # ── S3: OUTSTANDING overdue ───────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_get_payment_status_s3_outstanding_overdue():
     tool = _get_payment_tool()
@@ -109,19 +110,19 @@ async def test_get_payment_status_s3_outstanding_overdue():
 
 # ── 404 when no payment record ────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_get_payment_status_404_not_found():
     tool = _get_payment_tool()
     with respx.mock:
-        respx.get(PAYMENT_ENDPOINT).mock(
-            return_value=httpx.Response(404, json={})
-        )
+        respx.get(PAYMENT_ENDPOINT).mock(return_value=httpx.Response(404, json={}))
         result = await tool.ainvoke({})
 
     assert result["status"] == "not_found"
 
 
 # ── Customer ID is passed as query param ─────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_get_payment_status_passes_customer_id():

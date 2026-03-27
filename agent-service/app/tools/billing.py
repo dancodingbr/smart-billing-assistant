@@ -183,5 +183,10 @@ def make_billing_tools(customer_id: str, preloaded_invoice: dict | None = None) 
             else:
                 return {"status": "error", "http_status": response.status_code}
 
-    return [get_current_invoice, get_invoice_comparison, file_dispute,
-            get_dispute_status, get_payment_status]
+    return [
+        get_current_invoice,
+        get_invoice_comparison,
+        file_dispute,
+        get_dispute_status,
+        get_payment_status,
+    ]

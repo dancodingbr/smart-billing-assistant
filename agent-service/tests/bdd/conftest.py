@@ -1,10 +1,9 @@
 """Shared fixtures for pytest-bdd acceptance tests."""
-import time
-from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
+import time
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-import respx
 from fastapi.testclient import TestClient
 from jose import jwt
 from langchain_core.messages import AIMessage
@@ -63,9 +62,7 @@ def bdd_auth_headers():
 def _mock_agent_response(text: str) -> MagicMock:
     """Build a mock agent that returns a fixed AIMessage."""
     mock = MagicMock()
-    mock.ainvoke = AsyncMock(
-        return_value={"messages": [AIMessage(content=text)]}
-    )
+    mock.ainvoke = AsyncMock(return_value={"messages": [AIMessage(content=text)]})
     return mock
 
 

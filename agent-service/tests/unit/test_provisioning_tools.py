@@ -39,13 +39,12 @@ def _change_tool():
 
 # ── get_eligible_plans ─────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_get_eligible_plans_returns_found():
     tool = _get_eligible_tool()
     with respx.mock:
-        respx.get(ELIGIBLE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_ELIGIBLE)
-        )
+        respx.get(ELIGIBLE_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_ELIGIBLE))
         result = await tool.ainvoke({})
     assert result["status"] == "found"
     assert len(result["eligible_plans"]["eligiblePlans"]) == 2
@@ -56,14 +55,16 @@ async def test_get_eligible_plans_returns_no_line_on_404():
     tool = _get_eligible_tool()
     with respx.mock:
         respx.get(ELIGIBLE_ENDPOINT).mock(
-            return_value=httpx.Response(404, json={"code": "CUSTOMER_LINE_NOT_FOUND",
-                                                   "message": "No active line found"})
+            return_value=httpx.Response(
+                404, json={"code": "CUSTOMER_LINE_NOT_FOUND", "message": "No active line found"}
+            )
         )
         result = await tool.ainvoke({})
     assert result["status"] == "no_line"
 
 
 # ── change_plan – S1: upgrade applied immediately ─────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_change_plan_upgrade_returns_success():
@@ -76,9 +77,7 @@ async def test_change_plan_upgrade_returns_success():
         "effectiveDate": "2026-03-12",
     }
     with respx.mock:
-        respx.post(CHANGE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=upgrade_response)
-        )
+        respx.post(CHANGE_ENDPOINT).mock(return_value=httpx.Response(200, json=upgrade_response))
         result = await tool.ainvoke({"plan_id": STANDARD_PLAN_ID})
     assert result["status"] == "success"
     assert result["change"]["changeType"] == "UPGRADE"
@@ -86,6 +85,7 @@ async def test_change_plan_upgrade_returns_success():
 
 
 # ── change_plan – S2: downgrade scheduled for next cycle ─────────────────────
+
 
 @pytest.mark.asyncio
 async def test_change_plan_downgrade_returns_scheduled():
@@ -98,9 +98,7 @@ async def test_change_plan_downgrade_returns_scheduled():
         "effectiveDate": "2026-04-01",
     }
     with respx.mock:
-        respx.post(CHANGE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=downgrade_response)
-        )
+        respx.post(CHANGE_ENDPOINT).mock(return_value=httpx.Response(200, json=downgrade_response))
         result = await tool.ainvoke({"plan_id": BASIC_PLAN_ID})
     assert result["status"] == "success"
     assert result["change"]["changeType"] == "DOWNGRADE"
@@ -109,13 +107,15 @@ async def test_change_plan_downgrade_returns_scheduled():
 
 # ── change_plan – S3: plan ineligible ────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_change_plan_returns_ineligible_on_422():
     tool = _change_tool()
     with respx.mock:
         respx.post(CHANGE_ENDPOINT).mock(
-            return_value=httpx.Response(422, json={"code": "PLAN_INELIGIBLE",
-                                                   "message": "Plan requires 5G flag"})
+            return_value=httpx.Response(
+                422, json={"code": "PLAN_INELIGIBLE", "message": "Plan requires 5G flag"}
+            )
         )
         result = await tool.ainvoke({"plan_id": PREMIUM_PLAN_ID})
     assert result["status"] == "ineligible"
@@ -124,13 +124,15 @@ async def test_change_plan_returns_ineligible_on_422():
 
 # ── change_plan – S4: delinquency block ──────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_change_plan_returns_blocked_on_delinquency():
     tool = _change_tool()
     with respx.mock:
         respx.post(CHANGE_ENDPOINT).mock(
-            return_value=httpx.Response(422, json={"code": "DELINQUENCY_BLOCK",
-                                                   "message": "Outstanding balance"})
+            return_value=httpx.Response(
+                422, json={"code": "DELINQUENCY_BLOCK", "message": "Outstanding balance"}
+            )
         )
         result = await tool.ainvoke({"plan_id": STANDARD_PLAN_ID})
     assert result["status"] == "blocked"

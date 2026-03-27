@@ -29,8 +29,15 @@ SAMPLE_COMPARISON = {
         "totalAmount": 60.00,
         "status": "OPEN",
         "lineItems": [
-            {"id": "li-1", "category": "DATA", "description": "Data overage",
-             "amount": 20.00, "usageQuantity": 12.0, "usageUnit": "GB", "allowanceQuantity": 10.0},
+            {
+                "id": "li-1",
+                "category": "DATA",
+                "description": "Data overage",
+                "amount": 20.00,
+                "usageQuantity": 12.0,
+                "usageUnit": "GB",
+                "allowanceQuantity": 10.0,
+            },
         ],
     },
     "previousInvoice": {
@@ -42,8 +49,15 @@ SAMPLE_COMPARISON = {
         "totalAmount": 45.00,
         "status": "PAID",
         "lineItems": [
-            {"id": "li-2", "category": "DATA", "description": "Data usage",
-             "amount": 5.00, "usageQuantity": 8.0, "usageUnit": "GB", "allowanceQuantity": 10.0},
+            {
+                "id": "li-2",
+                "category": "DATA",
+                "description": "Data usage",
+                "amount": 5.00,
+                "usageQuantity": 8.0,
+                "usageUnit": "GB",
+                "allowanceQuantity": 10.0,
+            },
         ],
     },
     "categoryDeltas": [
