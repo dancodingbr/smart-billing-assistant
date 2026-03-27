@@ -8,7 +8,13 @@ An AI agent that lets telecom customers query their bills, understand charges, d
 
 ```mermaid
 graph LR
-    C([Customer]) -->|POST /chat JWT| AS
+    C([Customer Browser]) -->|HTTP| WU
+
+    subgraph web-ui [:3001]
+        WU[nginx Static SPA]
+    end
+
+    WU -->|POST /auth/demo-token\nPOST /chat/session\nPOST /chat| AS
 
     subgraph agent-service [:8000]
         AS[FastAPI + LangChain ReAct\nLangGraph Session State]
@@ -28,6 +34,7 @@ graph LR
 
 | Layer | Technology |
 |---|---|
+| Web UI | nginx alpine, HTML, vanilla JS |
 | Agent service | Python 3.11, FastAPI 0.110+, LangChain 0.2+, LangGraph 0.1+ |
 | Billing service | Java 21, Spring WebFlux 3.x, R2DBC, Flyway |
 | Provisioning service | Java 21, Spring MVC 3.x, JPA, Flyway |
@@ -86,9 +93,15 @@ cp .env.example .env
 docker compose up
 ```
 
-#### Calling the API
+#### Using the Chat UI
 
-The agent-service at `http://localhost:8000` is the sole customer entry point.
+Open **http://localhost:3001** in your browser. Enter a customer ID from the database (use `./scripts/generate-token.sh` to look one up, or check the Quickstart below), and start chatting.
+
+> The browser UI is enabled by `DEMO_MODE=true` in `.env`. The default is `false` — set it to `true` to activate the `/auth/demo-token` endpoint that the UI relies on.
+
+#### Calling the API Directly
+
+The agent-service at `http://localhost:8000` is the entry point for API calls.
 
 **Step 1 — Generate a JWT**
 
@@ -160,10 +173,11 @@ cd provisioning-service
 ```
 
 
-#### Observability
+#### Service URLs
 
-| Tool | URL | Notes |
+| Service | URL | Notes |
 |---|---|---|
+| **Chat UI** | http://localhost:3001 | Browser-based customer chat interface (requires `DEMO_MODE=true`) |
 | Swagger UI — billing-service | http://localhost:8081/swagger-ui.html | No auth header required — publicly accessible |
 | Swagger UI — provisioning-service | http://localhost:8082/swagger-ui.html | No auth header required — publicly accessible |
 | Grafana dashboards | http://localhost:3000 | Default credentials: `admin` / `admin` |
@@ -175,6 +189,7 @@ cd provisioning-service
 
 | Service | Endpoint | Description |
 |---|---|---|
+| agent-service | `POST /auth/demo-token` | Issue a demo JWT for a customer ID (`DEMO_MODE=true` only) |
 | agent-service | `POST /chat/session` | Create a new conversation session (JWT required) |
 | agent-service | `POST /chat` | Send a message, receive agent response (JWT required) |
 | agent-service | `GET /health` | Health check |

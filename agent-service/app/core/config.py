@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     langchain_tracing_v2: bool = False
     langchain_api_key: str = ""
     langchain_project: str = "smart-billing-assistant"
+    demo_mode: bool = False
 
     model_config = {"env_file": ".env", "case_sensitive": False, "extra": "ignore"}
 
