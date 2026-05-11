@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Billing Assistant</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    #app { width: 100%; max-width: 640px; padding: 1rem; }
+
+    /* ── Login form ── */
+    #login-screen {
+      background: #fff;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    }
+    #login-screen h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+    #login-screen input {
+      width: 100%; padding: 0.6rem 0.8rem;
+      border: 1px solid #ccc; border-radius: 6px;
+      font-size: 1rem; margin-bottom: 0.8rem;
+    }
+    #login-screen button {
+      width: 100%; padding: 0.65rem;
+      background: #2563eb; color: #fff;
+      border: none; border-radius: 6px;
+      font-size: 1rem; cursor: pointer;
+    }
+    #login-screen button:hover { background: #1d4ed8; }
+    #login-error { color: #dc2626; font-size: 0.85rem; margin-top: 0.5rem; }
+
+    /* ── Chat screen ── */
+    #chat-screen { display: none; flex-direction: column; height: 90vh; }
+
+    #chat-header {
+      background: #2563eb; color: #fff;
+      padding: 0.85rem 1rem; border-radius: 12px 12px 0 0;
+      font-size: 1rem; font-weight: 600;
+    }
+
+    #message-thread {
+      flex: 1; overflow-y: auto;
+      background: #fff; padding: 1rem;
+      display: flex; flex-direction: column; gap: 0.6rem;
+    }
+
+    .bubble {
+      max-width: 80%; padding: 0.6rem 0.9rem;
+      border-radius: 16px; font-size: 0.95rem; line-height: 1.45;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: #2563eb; color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.assistant {
+      align-self: flex-start;
+      background: #e5e7eb; color: #111;
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.typing { color: #6b7280; font-style: italic; }
+
+    #input-row {
+      display: flex; gap: 0.5rem;
+      padding: 0.75rem; background: #fff;
+      border-top: 1px solid #e5e7eb;
+      border-radius: 0 0 12px 12px;
+    }
+    #msg-input {
+      flex: 1; padding: 0.6rem 0.8rem;
+      border: 1px solid #ccc; border-radius: 6px;
+      font-size: 0.95rem; resize: none;
+    }
+    #send-btn {
+      padding: 0.6rem 1.1rem;
+      background: #2563eb; color: #fff;
+      border: none; border-radius: 6px;
+      font-size: 0.95rem; cursor: pointer;
+    }
+    #send-btn:disabled { background: #93c5fd; cursor: default; }
+    #send-btn:not(:disabled):hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <!-- Login -->
+    <div id="login-screen">
+      <h1>Smart Billing Assistant</h1>
+      <p style="margin-bottom:1rem;color:#555;">Enter your customer ID to start a conversation.</p>
+      <input id="customer-id-input" type="text" placeholder="e.g. cust-001" autocomplete="off" />
+      <button id="start-btn">Start Chat</button>
+      <p id="login-error"></p>
+    </div>
+
+    <!-- Chat -->
+    <div id="chat-screen">
+      <div id="chat-header">Smart Billing Assistant</div>
+      <div id="message-thread"></div>
+      <div id="input-row">
+        <textarea id="msg-input" rows="1" placeholder="Type a message…"></textarea>
+        <button id="send-btn">Send</button>
+      </div>
+    </div>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

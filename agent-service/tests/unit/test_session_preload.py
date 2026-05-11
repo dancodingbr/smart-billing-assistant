@@ -73,9 +73,7 @@ def test_create_session_calls_billing_invoice_api(client, auth_headers):
         invoice_route = respx.get(INVOICE_ENDPOINT).mock(
             return_value=httpx.Response(200, json=SAMPLE_INVOICE)
         )
-        respx.get(PLANS_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_PLANS)
-        )
+        respx.get(PLANS_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_PLANS))
 
         resp = client.post("/chat/session", headers=auth_headers)
 
@@ -86,9 +84,7 @@ def test_create_session_calls_billing_invoice_api(client, auth_headers):
 def test_create_session_calls_provisioning_plans_api(client, auth_headers):
     """Session creation must eagerly call the provisioning eligible-plans endpoint."""
     with respx.mock:
-        respx.get(INVOICE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_INVOICE)
-        )
+        respx.get(INVOICE_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_INVOICE))
         plans_route = respx.get(PLANS_ENDPOINT).mock(
             return_value=httpx.Response(200, json=SAMPLE_PLANS)
         )
@@ -104,12 +100,8 @@ def test_create_session_stores_invoice_in_session(client, auth_headers):
     from app.agent.sessions import session_store
 
     with respx.mock:
-        respx.get(INVOICE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_INVOICE)
-        )
-        respx.get(PLANS_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_PLANS)
-        )
+        respx.get(INVOICE_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_INVOICE))
+        respx.get(PLANS_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_PLANS))
 
         resp = client.post("/chat/session", headers=auth_headers)
         session_id = resp.json()["session_id"]
@@ -123,12 +115,8 @@ def test_create_session_stores_plans_in_session(client, auth_headers):
     from app.agent.sessions import session_store
 
     with respx.mock:
-        respx.get(INVOICE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_INVOICE)
-        )
-        respx.get(PLANS_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_PLANS)
-        )
+        respx.get(INVOICE_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_INVOICE))
+        respx.get(PLANS_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_PLANS))
 
         resp = client.post("/chat/session", headers=auth_headers)
         session_id = resp.json()["session_id"]

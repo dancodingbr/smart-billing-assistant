@@ -52,9 +52,9 @@ async def create_session(customer_id: str = Depends(validate_jwt)) -> SessionRes
                 ),
                 return_exceptions=True,
             )
-        if not isinstance(invoice_resp, Exception) and invoice_resp.status_code == 200:
+        if not isinstance(invoice_resp, BaseException) and invoice_resp.status_code == 200:
             session.current_invoice = invoice_resp.json()
-        if not isinstance(plans_resp, Exception) and plans_resp.status_code == 200:
+        if not isinstance(plans_resp, BaseException) and plans_resp.status_code == 200:
             session.eligible_plans = plans_resp.json()
     except Exception:
         pass  # Pre-load failure is non-fatal
@@ -106,9 +106,10 @@ async def chat(
     messages = result.get("messages", [])
     last_content = messages[-1].content if messages else "I could not process your request."
     if isinstance(last_content, list):
-        response_text = " ".join(
-            block.get("text", "") for block in last_content if isinstance(block, dict)
-        ) or "I could not process your request."
+        response_text = (
+            " ".join(block.get("text", "") for block in last_content if isinstance(block, dict))
+            or "I could not process your request."
+        )
     else:
         response_text = last_content
 

@@ -31,8 +31,15 @@ SAMPLE_INVOICE = {
     "totalAmount": 89.99,
     "status": "OPEN",
     "lineItems": [
-        {"id": "li-1", "category": "PLAN_FEE", "description": "Standard Plan",
-         "amount": 40.00, "usageQuantity": None, "usageUnit": None, "allowanceQuantity": None},
+        {
+            "id": "li-1",
+            "category": "PLAN_FEE",
+            "description": "Standard Plan",
+            "amount": 40.00,
+            "usageQuantity": None,
+            "usageUnit": None,
+            "allowanceQuantity": None,
+        },
     ],
 }
 
@@ -64,13 +71,14 @@ def test_chat_current_invoice_triggers_tool_and_returns_summary(client, auth_hea
     # 2. Build a mock agent that simulates the ReAct loop:
     #    - first ainvoke call returns the invoice summary without real tool execution
     from unittest.mock import AsyncMock, MagicMock
+
     mock_agent = MagicMock()
     mock_agent.ainvoke = AsyncMock(
         return_value={
             "messages": [
                 AIMessage(
                     content="Your current bill is $89.99, due on April 15th. "
-                            "It includes a Standard Plan charge of $40.00."
+                    "It includes a Standard Plan charge of $40.00."
                 )
             ]
         }
@@ -78,9 +86,7 @@ def test_chat_current_invoice_triggers_tool_and_returns_summary(client, auth_hea
 
     # 3. Mock the billing service endpoint so any real HTTP call is intercepted
     with respx.mock:
-        respx.get(INVOICE_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=SAMPLE_INVOICE)
-        )
+        respx.get(INVOICE_ENDPOINT).mock(return_value=httpx.Response(200, json=SAMPLE_INVOICE))
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             response = client.post(
                 "/chat",
@@ -95,22 +101,21 @@ def test_chat_current_invoice_triggers_tool_and_returns_summary(client, auth_hea
     assert "89.99" in data["response"] or "89" in data["response"]
 
 
-def test_chat_returns_no_invoice_message_when_billing_service_returns_404(
-    client, auth_headers
-):
+def test_chat_returns_no_invoice_message_when_billing_service_returns_404(client, auth_headers):
     """When the billing service returns 404 (no current invoice),
     the agent response should surface that information."""
 
     session_id = client.post("/chat/session", headers=auth_headers).json()["session_id"]
 
     from unittest.mock import AsyncMock, MagicMock
+
     mock_agent = MagicMock()
     mock_agent.ainvoke = AsyncMock(
         return_value={
             "messages": [
                 AIMessage(
                     content="No invoice has been generated yet for your current "
-                            "billing cycle. Your next invoice is expected on 2026-04-01."
+                    "billing cycle. Your next invoice is expected on 2026-04-01."
                 )
             ]
         }

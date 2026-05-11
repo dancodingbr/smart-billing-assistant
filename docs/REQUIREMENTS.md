@@ -262,15 +262,7 @@ Link to: [TASKS.md — Task 06](TASKS.md#task-06)
 
 ---
 
----
-
-## Future Scope
-
-User stories in this section are **not scheduled for v1**. They are captured here to preserve the product intent for future release planning discussions.
-
----
-
-### User Story 07 — Customer Chat UI *(Backlog — v2 candidate)*
+### User Story 07 — Customer Chat UI
 
 ```
 As a telecom customer
@@ -279,21 +271,29 @@ So that I can interact with the billing assistant using a familiar messaging UI
   without needing API tooling or a third-party client
 ```
 
-#### Motivation
+#### Acceptance Criteria:
 
-v1 exposes the assistant exclusively through `POST /chat` (FastAPI). During local validation it became evident that the absence of a UI creates friction for non-technical users and makes end-to-end demos harder to conduct without tooling (curl, Postman, etc.).
+- Scenario 1: Customer starts a new session and sends a billing question
+```
+Given the customer navigates to the chat UI
+When the customer enters their customer ID and clicks "Start chat"
+Then a session is created and the chat interface becomes active
+And when the customer sends "What is my current bill?"
+Then the assistant's response is displayed in the chat thread
+```
 
-A lightweight chat frontend would close this gap and make the assistant accessible to real customers.
-
-#### Scope Notes (to be refined at planning)
-
-- Out of scope for v1: the agent API is the integration surface; a UI is a consumer of it.
-- Candidate implementation: single-page app (React or plain HTML/JS) served as a static build, calling `POST /chat/session` and `POST /chat` directly.
-- Authentication: the UI would obtain a JWT from an identity provider and include it in each `/chat` request — no changes to the agent-service auth model required.
-- Hosting: could be served from a new `web-ui` service in Docker Compose or via a CDN; decision deferred to v2 planning.
+- Scenario 2: Chat UI preserves conversational context across turns
+```
+Given the customer has received a bill summary in the chat UI
+When the customer sends "Why was it so high?" without restating context
+Then the assistant responds with the bill explanation referencing the session context
+  without asking the customer to re-identify themselves or repeat their account
+```
 
 #### Tasks:
-Link to: *(not yet assigned — pending v2 planning)*
+Link to: [TASKS.md — Task 15](TASKS.md#task-15-us-07--customer-chat-ui)
+
+---
 
 ---
 
@@ -315,3 +315,8 @@ Link to: *(not yet assigned — pending v2 planning)*
 - **Summary of decisions established:**
   - **D-8 — Future scope placement:** Post-v1 user stories will be recorded in a dedicated `## Future Scope` section at the bottom of this file (above the history notes), using the same Gherkin user story format as v1 stories. This keeps the product requirement signal in one document and maintains traceability without polluting the v1 delivery scope.
   - **D-9 — Customer Chat UI (US-07):** During local v1 validation it was observed that the absence of a browser-based UI creates friction for non-technical users and complicates demos. A lightweight single-page chat frontend is captured as a v2 backlog candidate (US-07). No implementation is scheduled for v1. The agent-service `POST /chat` API contract requires no changes to support it.
+
+- **Session:** v2 Planning — Customer Chat UI (2026-03-26)
+
+- **Summary of decisions established:**
+  - **D-10 — US-07 scoped for v2:** US-07 (Customer Chat UI) is promoted from Future Scope to a scheduled v2 story. Implementation: plain HTML/JS SPA served by a new `web-ui` Docker Compose service. A `POST /auth/demo-token` endpoint is added to agent-service (guarded by `DEMO_MODE` flag) to issue demo JWTs for the browser client. No changes to the existing JWT auth model or chat endpoint contract.

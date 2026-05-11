@@ -24,13 +24,13 @@ DISPUTES_ENDPOINT = f"{BILLING_URL}/api/v1/billing/disputes"
 DISPUTE_ID = "dispute-uuid-abc"
 
 SAMPLE_DISPUTE_RESPONSE = {
-    "disputeId":  DISPUTE_ID,
+    "disputeId": DISPUTE_ID,
     "customerId": "cust-integration-03",
-    "invoiceId":  "inv-uuid-001",
+    "invoiceId": "inv-uuid-001",
     "lineItemId": "li-uuid-001",
-    "reason":     "I was charged twice",
-    "status":     "OPEN",
-    "filedAt":    "2026-03-11T10:00:00Z",
+    "reason": "I was charged twice",
+    "status": "OPEN",
+    "filedAt": "2026-03-11T10:00:00Z",
     "resolvedAt": None,
 }
 

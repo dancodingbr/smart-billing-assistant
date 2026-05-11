@@ -1,4 +1,5 @@
 """BDD acceptance tests for US-03 — Dispute a Charge."""
+
 from unittest.mock import patch
 
 import httpx
@@ -37,7 +38,10 @@ def authenticated_session(bdd_client, bdd_auth_headers):
     return {"session_id": resp.json()["session_id"]}
 
 
-@given("the billing service accepts a new dispute and returns reference DISP-001", target_fixture="dispute_stub")
+@given(
+    "the billing service accepts a new dispute and returns reference DISP-001",
+    target_fixture="dispute_stub",
+)
 def dispute_stub():
     return SAMPLE_DISPUTE
 
@@ -55,7 +59,10 @@ def ask_dispute(bdd_client, bdd_auth_headers, session_ctx):
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             return bdd_client.post(
                 "/chat",
-                json={"session_id": session_ctx["session_id"], "message": "I want to dispute a charge on my bill"},
+                json={
+                    "session_id": session_ctx["session_id"],
+                    "message": "I want to dispute a charge on my bill",
+                },
                 headers=bdd_auth_headers,
             )
 

@@ -83,6 +83,7 @@ services:
       LANGCHAIN_API_KEY: ${LANGCHAIN_API_KEY:-}
       LANGCHAIN_PROJECT: ${LANGCHAIN_PROJECT:-smart-billing-assistant}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
     volumes:
       - ./agent-service/app:/app/app
     depends_on:
@@ -96,6 +97,21 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  # ── web-ui ────────────────────────────────────────────────────────────────
+  web-ui:
+    build:
+      context: ./web-ui
+    ports:
+      - "3001:80"
+    depends_on:
+      agent-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   # ── Prometheus ────────────────────────────────────────────────────────────
   prometheus:

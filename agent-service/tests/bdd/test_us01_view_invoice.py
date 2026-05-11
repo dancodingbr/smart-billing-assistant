@@ -1,4 +1,5 @@
 """BDD acceptance tests for US-01 — View Current Invoice."""
+
 from unittest.mock import patch
 
 import httpx
@@ -17,6 +18,7 @@ scenarios("features/us01_view_invoice.feature")
 
 
 # ── Given ──────────────────────────────────────────────────────────────────
+
 
 @given("an authenticated customer session exists", target_fixture="session_ctx")
 def authenticated_session(bdd_client, bdd_auth_headers):
@@ -39,6 +41,7 @@ def billing_invoice_stub():
 
 # ── When ───────────────────────────────────────────────────────────────────
 
+
 @when('the customer asks "What is my current bill?"', target_fixture="chat_response")
 def ask_current_bill(bdd_client, bdd_auth_headers, session_ctx):
     mock_agent = _mock_agent_response(
@@ -52,12 +55,16 @@ def ask_current_bill(bdd_client, bdd_auth_headers, session_ctx):
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             return bdd_client.post(
                 "/chat",
-                json={"session_id": session_ctx["session_id"], "message": "What is my current bill?"},
+                json={
+                    "session_id": session_ctx["session_id"],
+                    "message": "What is my current bill?",
+                },
                 headers=bdd_auth_headers,
             )
 
 
 # ── Then ───────────────────────────────────────────────────────────────────
+
 
 @then("the chat response status is 200")
 def chat_status_ok(chat_response):

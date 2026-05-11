@@ -1,4 +1,5 @@
 """BDD acceptance tests for US-02 — Understand Bill Breakdown."""
+
 from unittest.mock import patch
 
 import httpx
@@ -39,7 +40,10 @@ def authenticated_session(bdd_client, bdd_auth_headers):
     return {"session_id": resp.json()["session_id"]}
 
 
-@given("the billing service returns a comparison with a data overage", target_fixture="comparison_stub")
+@given(
+    "the billing service returns a comparison with a data overage",
+    target_fixture="comparison_stub",
+)
 def comparison_stub():
     return SAMPLE_COMPARISON
 
@@ -57,7 +61,10 @@ def ask_bill_breakdown(bdd_client, bdd_auth_headers, session_ctx):
         with patch("app.api.chat.get_agent", return_value=mock_agent):
             return bdd_client.post(
                 "/chat",
-                json={"session_id": session_ctx["session_id"], "message": "Why is my bill so high this month?"},
+                json={
+                    "session_id": session_ctx["session_id"],
+                    "message": "Why is my bill so high this month?",
+                },
                 headers=bdd_auth_headers,
             )
 
