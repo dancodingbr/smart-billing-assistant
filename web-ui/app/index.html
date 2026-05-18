@@ -18,30 +18,8 @@
 
     #app { width: 100%; max-width: 640px; padding: 1rem; }
 
-    /* ── Login form ── */
-    #login-screen {
-      background: #fff;
-      border-radius: 12px;
-      padding: 2rem;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.1);
-    }
-    #login-screen h1 { font-size: 1.4rem; margin-bottom: 1rem; }
-    #login-screen input {
-      width: 100%; padding: 0.6rem 0.8rem;
-      border: 1px solid #ccc; border-radius: 6px;
-      font-size: 1rem; margin-bottom: 0.8rem;
-    }
-    #login-screen button {
-      width: 100%; padding: 0.65rem;
-      background: #2563eb; color: #fff;
-      border: none; border-radius: 6px;
-      font-size: 1rem; cursor: pointer;
-    }
-    #login-screen button:hover { background: #1d4ed8; }
-    #login-error { color: #dc2626; font-size: 0.85rem; margin-top: 0.5rem; }
-
     /* ── Chat screen ── */
-    #chat-screen { display: none; flex-direction: column; height: 90vh; }
+    #chat-screen { display: flex; flex-direction: column; height: 90vh; }
 
     #chat-header {
       background: #2563eb; color: #fff;
@@ -96,22 +74,13 @@
 <body>
   <div id="app">
 
-    <!-- Login -->
-    <div id="login-screen">
-      <h1>Smart Billing Assistant</h1>
-      <p style="margin-bottom:1rem;color:#555;">Enter your customer ID to start a conversation.</p>
-      <input id="customer-id-input" type="text" placeholder="e.g. cust-001" autocomplete="off" />
-      <button id="start-btn">Start Chat</button>
-      <p id="login-error"></p>
-    </div>
-
     <!-- Chat -->
     <div id="chat-screen">
       <div id="chat-header">Smart Billing Assistant</div>
       <div id="message-thread"></div>
       <div id="input-row">
-        <textarea id="msg-input" rows="1" placeholder="Type a message…"></textarea>
-        <button id="send-btn">Send</button>
+        <textarea id="msg-input" rows="1" placeholder="Type a message…" disabled></textarea>
+        <button id="send-btn" type="button" disabled>Send</button>
       </div>
     </div>
 
