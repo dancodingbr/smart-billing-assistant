@@ -71,35 +71,54 @@ Copy `.env.example` to `.env`. Most values are pre-configured for Docker Compose
 
 #### Starting the Stack
 
+1. Clone the repository
 ```bash
-# 1. Clone the repository
 git clone <repo-url>
 cd smart-billing-assistant
+```
 
-# 2. Set up environment
+2. Set up environment
+```bash
 cp .env.example .env
+```
 
-# 3. Generate INTERNAL_TOKEN and JWT_SECRET and write them into .env automatically
+3. Generate INTERNAL_TOKEN and JWT_SECRET and write them into .env automatically
+```bash
 ./scripts/setup-secrets.sh
 # Secrets written to .env:
 #   INTERNAL_TOKEN=a1b2c3...
 #   JWT_SECRET=d4e5f6...
+```
 
-# 4. Fill in the remaining secrets manually in .env:
+4. Fill in the remaining secrets manually in .env:
+```bash
 #    GOOGLE_API_KEY  → https://aistudio.google.com (free, no credit card)
-#    LANGCHAIN_API_KEY → https://smith.langchain.com (optional, set LANGCHAIN_TRACING_V2=false to skip)
+#    LANGCHAIN_API_KEY → https://smith.langchain.com (OPTIONAL, set LANGCHAIN_TRACING_V2=false to skip)
+```
 
-# 5. Start all services
+5. Start all services
+```bash
 docker compose up
 ```
 
-#### Using the Chat UI
+6. Using the Chat UI
 
-Open **http://localhost:3001** in your browser. Enter a customer ID from the database (use `./scripts/generate-token.sh` to look one up, or check the Quickstart below), and start chatting.
+    Open **http://localhost:3001** — the app connects automatically and drops you straight into the chat.
 
-> The browser UI is enabled by `DEMO_MODE=true` in `.env`. The default is `false` — set it to `true` to activate the `/auth/demo-token` endpoint that the UI relies on.
+    > The browser UI is enabled by `DEMO_MODE=true` in `.env`. The default is `false` — set it to `true` to activate the `/auth/demo-token` endpoint that the UI relies on.
 
-#### Calling the API Directly
+**Example messages you can send:**
+
+| Intent | Example message |
+|---|---|
+| View current invoice | `"What is my current bill?"` |
+| Understand charges | `"Why is my bill so high this month?"` |
+| Dispute a charge | `"I want to dispute this data overage charge"` |
+| Change plan | `"Show me cheaper plans"` |
+| Check payment status | `"Did you receive my payment?"` |
+| Follow-up | `"Why was it higher than last month?"` |
+
+### Calling the API Directly
 
 The agent-service at `http://localhost:8000` is the entry point for API calls.
 
@@ -130,17 +149,6 @@ curl -X POST http://localhost:8000/chat \
   -H "Content-Type: application/json" \
   -d '{"session_id": "<session_id>", "message": "What is my current bill?"}'
 ```
-
-**Example messages you can send:**
-
-| Intent | Example message |
-|---|---|
-| View current invoice | `"What is my current bill?"` |
-| Understand charges | `"Why is my bill so high this month?"` |
-| Dispute a charge | `"I want to dispute this data overage charge"` |
-| Change plan | `"Show me cheaper plans"` |
-| Check payment status | `"Did you receive my payment?"` |
-| Follow-up | `"Why was it higher than last month?"` |
 
 ---
 
