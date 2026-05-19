@@ -6,7 +6,7 @@ An AI agent that lets telecom customers query their bills, understand charges, d
 
 #### Preview
 
-<img src="docs/preview.gif" width="80%">
+<img src="docs/preview.gif" width="70%">
 
 ## Architecture & Tech Stack
 
