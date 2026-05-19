@@ -4,6 +4,9 @@
 
 An AI agent that lets telecom customers query their bills, understand charges, dispute line items, and change plans — all through a natural-language conversation. A Python FastAPI service hosts the LangChain ReAct agent; two Spring Boot microservices (billing and provisioning) own the BSS data.
 
+#### Preview
+![User flow](docs/preview.gif)
+
 ## Architecture & Tech Stack
 
 ```mermaid
