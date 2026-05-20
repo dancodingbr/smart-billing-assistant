@@ -219,15 +219,15 @@ jobs:
     env:
       BUILD_TARGET: prod
       POSTGRES_USER: smartbilling
-      POSTGRES_PASSWORD: smartbilling_pass
+      POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
       POSTGRES_DB: smartbilling_db
       BILLING_R2DBC_URL: r2dbc:postgresql://postgres:5432/smartbilling_db
       BILLING_FLYWAY_URL: jdbc:postgresql://postgres:5432/smartbilling_db
       BILLING_DB_USERNAME: smartbilling
-      BILLING_DB_PASSWORD: smartbilling_pass
+      BILLING_DB_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
       PROVISIONING_JDBC_URL: jdbc:postgresql://postgres:5432/smartbilling_db
       PROVISIONING_DB_USERNAME: smartbilling
-      PROVISIONING_DB_PASSWORD: smartbilling_pass
+      PROVISIONING_DB_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
       BILLING_SERVICE_URL: http://billing-service:8081
       PROVISIONING_SERVICE_URL: http://provisioning-service:8082
       INTERNAL_TOKEN: ci-token
