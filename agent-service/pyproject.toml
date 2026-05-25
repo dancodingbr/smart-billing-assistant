@@ -20,7 +20,7 @@ dependencies = [
     "httpx>=0.28.1",
     "python-jose[cryptography]>=3.5.0",
     "pydantic-settings>=2.2.0",
-    "structlog>=24.1.0",
+    "structlog>=25.5.0",
 ]
 
 [project.optional-dependencies]
